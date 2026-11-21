@@ -1,0 +1,48 @@
+{
+  "id": "tool.list",
+  "version": "0.1.0",
+  "title": "列目录",
+  "role": "工具",
+  "description": "列出一个目录里有什么（文件、子目录），用来找积木和文件。隐藏文件不列。",
+  "ports": {
+    "in": [],
+    "out": [],
+    "err": [
+      {
+        "name": "error",
+        "type": "error",
+        "label": "错误"
+      }
+    ]
+  },
+  "capabilities": [
+    "tool",
+    "fs",
+    "list"
+  ],
+  "selftest": "selftest.js",
+  "builtin_source": {
+    "type": "none"
+  },
+  "deps": {
+    "config": [
+      "root"
+    ]
+  },
+  "tools": [
+    {
+      "name": "list_dir",
+      "description": "列出一个目录里有什么（文件、子目录）",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "dir": {
+            "type": "string",
+            "description": "相对路径，默认 ."
+          }
+        }
+      },
+      "label": "列目录"
+    }
+  ]
+}

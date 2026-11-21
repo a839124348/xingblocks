@@ -1,0 +1,37 @@
+{
+  "id": "trigger.cli",
+  "version": "0.1.0",
+  "title": "打字输入",
+  "description": "你每敲一行字，它就是一次输入，整条流程从这里开始。想换成定时器或网页输入，只需要换这一块，后面的线一根都不用动。",
+  "ports": {
+    "in": [],
+    "out": [
+      {
+        "name": "input",
+        "type": "text",
+        "label": "一句话"
+      }
+    ],
+    "err": [
+      {
+        "name": "error",
+        "type": "error",
+        "label": "错误"
+      }
+    ]
+  },
+  "capabilities": [
+    "trigger",
+    "stdin",
+    "cli"
+  ],
+  "selftest": "selftest.js",
+  "builtin_source": {
+    "type": "stdin"
+  },
+  "deps": {
+    "config": []
+  },
+  "role": "起点",
+  "brief": "敲一句话，流程从这里开始"
+}

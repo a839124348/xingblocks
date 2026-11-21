@@ -1,0 +1,1593 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>星枢 · 拼装画布</title>
+<style>
+  :root {
+    --bg: #0d1117; --panel: #161b22; --line: #30363d; --text: #c9d1d9;
+    --dim: #8b949e; --accent: #58a6ff; --ok: #3fb950; --warn: #d29922; --bad: #f85149;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg); color: var(--text); overflow: hidden;
+    font: 13px/1.5 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  #app { display: grid; grid-template-rows: 44px 1fr; height: 100%; }
+  header {
+    display: flex; align-items: center; gap: 8px; padding: 0 12px;
+    background: var(--panel); border-bottom: 1px solid var(--line);
+  }
+  header .brand { font-weight: 600; letter-spacing: .5px; margin-right: 8px; }
+  header .brand span { color: var(--dim); font-weight: 400; font-size: 12px; }
+  button {
+    background: #21262d; color: var(--text); border: 1px solid var(--line);
+    border-radius: 6px; padding: 5px 11px; cursor: pointer; font-size: 12px;
+  }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: #1f6feb; border-color: #1f6feb; color: #fff; }
+  button.danger { color: var(--bad); }
+  #pill { margin-left: auto; color: var(--dim); font-size: 12px; }
+  #pill b { color: var(--text); font-weight: 600; }
+
+  main { display: grid; grid-template-columns: 236px 1fr 292px; min-height: 0; }
+  body.simple main { grid-template-columns: 236px 1fr; }
+  body.simple #inspector { display: none; }
+  body.view #palette { display: none; }
+  body.view #inspector { display: none; }
+  body.view main { grid-template-columns: 1fr; }
+
+  /* 积木墙 */
+  #palette { background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+  #palette h3 { margin: 10px 12px 6px; font-size: 11px; letter-spacing: 1px; color: var(--dim); font-weight: 600; }
+  #search { margin: 0 10px 8px; padding: 6px 8px; background: #0d1117; color: var(--text); border: 1px solid var(--line); border-radius: 6px; font-size: 12px; }
+  #blocks { overflow: auto; padding: 0 10px 12px; }
+  button.tiny { padding: 1px 7px; font-size: 11px; line-height: 18px; }
+  #modal { position: fixed; inset: 0; background: rgba(1,4,9,.74); z-index: 50;
+           display: flex; align-items: center; justify-content: center; }
+  #modal.hidden { display: none; }
+  .sheet { width: 640px; max-height: 86vh; overflow: auto; background: var(--panel);
+           border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
+  .sheet h2 { margin: 0 0 6px; font-size: 15px; }
+  .sheet .hint { color: var(--dim); font-size: 12px; margin: 0 0 12px; line-height: 1.65; }
+  .sheet label.f { display: block; font-size: 11px; color: var(--dim); margin-bottom: 9px; }
+  .sheet label.f input, .sheet label.f textarea { width: 100%; margin-top: 4px; background: #0d1117;
+    color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px;
+    font-size: 12px; font-family: inherit; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .ports-box { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; }
+  .ph { font-size: 11px; color: var(--dim); margin: 4px 0 6px; display: flex; gap: 8px; align-items: center; }
+  .rowport { display: grid; grid-template-columns: 1fr 104px 88px 58px 30px; gap: 6px; margin-bottom: 6px; align-items: center; }
+  .rowport input, .rowport select { background: #0d1117; color: var(--text); border: 1px solid var(--line);
+    border-radius: 5px; padding: 4px 6px; font-size: 11px; width: 100%; }
+  .rowport label { display: flex; align-items: center; gap: 4px; margin: 0; font-size: 10px; color: var(--dim); }
+  .foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+  .ferr { color: var(--bad); font-size: 11px; min-height: 16px; }
+  .prop { border: 1px solid var(--line); border-left: 3px solid var(--ok); border-radius: 8px;
+          padding: 10px 12px; margin-top: 12px; background: #0d1117; }
+  .prop b { font-size: 13px; }
+  .prop .pv { color: var(--dim); font-size: 12px; margin-top: 5px; line-height: 1.6; }
+  .prop .pv b { color: var(--text); font-size: 12px; }
+  .link { color: var(--accent); font-size: 12px; cursor: pointer; text-decoration: none; }
+  .role { font-size: 10px; letter-spacing: 1.5px; color: #6e7681; margin: 10px 0 6px; }
+  .blk {
+    border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 6px;
+    padding: 7px 9px; margin-bottom: 7px; cursor: grab; background: #0d1117;
+  }
+  .blk:hover { background: #1b2230; }
+  .blk b { display: block; font-size: 12px; }
+  .blk small { color: var(--dim); font-size: 11px; display: block; margin-top: 1px; }
+  .blk .ports { color: #6e7681; font-size: 10px; margin-top: 3px; }
+  .blk { padding: 6px 9px; }
+  .blk b { font-size: 12.5px; }
+  .blk small.desc { color: #7d8590; font-size: 10.5px; margin-top: 2px; }
+  .note { margin: 14px 2px 4px; color: #6e7681; font-size: 10.5px; line-height: 1.7;
+          border-top: 1px solid var(--line); padding-top: 10px; }
+  .blk small.desc {
+    color: #8b949e; font-size: 10.5px; margin-top: 3px; line-height: 1.4;
+    display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden;
+  }
+
+  /* 画布 */
+  #stage { position: relative; min-width: 0; overflow: hidden; background:
+    radial-gradient(circle at 1px 1px, #21262d 1px, transparent 0) 0 0/22px 22px; }
+  svg { width: 100%; height: 100%; display: block; }
+  .node { cursor: move; }
+  .node rect.box { fill: #161b22; stroke: #30363d; stroke-width: 1.2; }
+  .node.sel rect.box { stroke: var(--accent); stroke-width: 2; }
+  .node.idle rect.box { stroke-dasharray: 5 4; }
+  .node.running rect.box { stroke: var(--warn); stroke-width: 2.4; filter: drop-shadow(0 0 6px rgba(210,153,34,.65)); }
+  .node.done rect.box { stroke: #2f6b3d; }
+  .node.errored rect.box { stroke: var(--bad); stroke-width: 2.4; filter: drop-shadow(0 0 6px rgba(248,81,73,.5)); }
+  #nodeinfo {
+    position: absolute; left: 14px; top: 14px; width: 300px;
+    background: rgba(22,27,34,.98); border: 1px solid var(--line); border-radius: 10px;
+    padding: 12px 14px; z-index: 5;
+  }
+  #nodeinfo.hidden { display: none; }
+  #nodeinfo h3 { margin: 0 0 6px; font-size: 13px; }
+  #nodeinfo p { margin: 0; color: var(--dim); font-size: 11.5px; line-height: 1.65; }
+  #nodeinfo .foot { margin-top: 10px; display: flex; gap: 8px; align-items: center; }
+  #nodeinfo .foot span { margin-left: auto; color: #6e7681; font-size: 10.5px; }
+  #step-body { font-size: 11px; line-height: 1.6; max-height: 220px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
+  .node text { fill: var(--text); font-size: 12px; user-select: none; }
+  .node text.title { font-weight: 600; }
+  .node text.sub { fill: var(--dim); font-size: 10px; }
+  .node text.port { fill: #9aa4b2; font-size: 10px; }
+  .port-hit { fill: transparent; }
+  .port-hit.out { cursor: grab; }
+  .port-hit.out:active { cursor: grabbing; }
+  .port-hit.in { cursor: copy; }
+  .port-dot { fill: #30363d; stroke: #6e7681; stroke-width: 1.2; }
+  .port-dot.err { stroke: var(--bad); }
+  .port-dot:hover { fill: var(--accent); }
+  .port-dot.compat { fill: var(--ok); r: 5.5; }
+  .port-dot.incompat { opacity: .28; }
+  .port-hit.compat { cursor: copy; }
+  .port-hit.incompat { cursor: not-allowed; }
+  path.edge { fill: none; stroke: #484f58; stroke-width: 1.8; }
+  path.edge.err { stroke: #8b3a3a; stroke-dasharray: 4 3; }
+  path.edge.deferred { stroke: #b8860b; stroke-dasharray: 7 5; }
+  path.edge.pull { stroke: #7d8590; stroke-dasharray: 2 4; }
+  path.edge:hover, path.edge.sel { stroke: var(--accent); }
+  path.temp { fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-dasharray: 6 4; }
+
+  /* 右侧检查器 */
+  #inspector { background: var(--panel); border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+  #inspector .sec { padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  #inspector h3 { margin: 0 0 6px; font-size: 11px; letter-spacing: 1px; color: var(--dim); font-weight: 600; }
+  #inspector .kv { color: var(--dim); font-size: 11px; }
+  #inspector .kv b { color: var(--text); font-weight: 600; }
+  textarea {
+    width: 100%; height: 112px; background: #0d1117; color: var(--text);
+    border: 1px solid var(--line); border-radius: 6px; padding: 7px; font: 11px/1.45 Consolas, monospace;
+    resize: vertical;
+  }
+  #errors { color: var(--bad); font-size: 11px; white-space: pre-wrap; max-height: 90px; overflow: auto; }
+  .aiin { width: 100%; background: #0d1117; color: var(--text); border: 1px solid var(--line);
+          border-radius: 6px; padding: 5px 8px; font-size: 11px; }
+  #ai-state { margin-top: 6px; }
+  #order { color: var(--dim); font-size: 11px; word-break: break-all; }
+
+  /* 底部：对话面板 */
+  #runbar {
+    position: absolute; left: 12px; right: 12px; bottom: 12px;
+    background: rgba(22,27,34,.97); border: 1px solid var(--line); border-radius: 10px;
+    display: flex; flex-direction: column; max-height: 58%; backdrop-filter: blur(4px);
+  }
+  #runhead { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+  #runhead b { font-size: 12px; }
+  #runhint { color: var(--dim); font-size: 11px; }
+  .seg { display: flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+  .segbtn { border: 0; border-radius: 0; padding: 3px 10px; font-size: 11.5px; background: transparent; color: var(--dim); }
+  .segbtn.on { background: #1f6feb; color: #fff; }
+  #out { padding: 10px 12px; overflow: auto; font-size: 12.5px; min-height: 96px; max-height: 280px; }
+  .msg { margin: 7px 0; line-height: 1.65; white-space: pre-wrap; word-break: break-word; }
+  .msg .who { display: inline-block; min-width: 38px; margin-right: 8px; font-size: 11px; color: var(--dim); }
+  .msg.you .who { color: var(--accent); }
+  .msg.ai .who { color: var(--ok); }
+  .msg.sys { color: var(--dim); font-size: 11.5px; }
+  #inputrow { display: flex; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--line); }
+  #runinput { flex: 1; background: #0d1117; color: var(--text); border: 1px solid var(--line);
+              border-radius: 8px; padding: 7px 10px; font-size: 12.5px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">星枢 <span>装配图</span></div>
+    <button id="btn-ai-new" class="primary">＋ 加功能</button>
+    <button id="btn-view">看全部</button>
+    <button id="btn-edit">自己改</button>
+    <button id="btn-save" style="display:none">保存</button>
+    <button id="btn-layout" style="display:none">整理</button>
+    <button id="btn-validate">校验</button>
+    <button id="btn-asm">看这轮发了什么</button>
+    <div id="pill">—</div>
+  </header>
+
+  <main>
+    <aside id="palette">
+      <h3 style="display:flex;align-items:center;justify-content:space-between">积木墙 <button id="btn-new" class="tiny" title="先定接口，再谈实现">＋ 新积木</button></h3>
+      <input id="search" placeholder="搜索名字 / 能力 / 说明">
+      <div id="blocks"></div>
+    </aside>
+
+    <section id="stage">
+      <svg id="svg">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#484f58"></path>
+          </marker>
+          <marker id="arrow-sel" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#58a6ff"></path>
+          </marker>
+        </defs>
+        <g id="viewport">
+          <g id="edges"></g>
+          <g id="nodes"></g>
+          <path id="temp" class="temp" d="" style="display:none"></path>
+        </g>
+      </svg>
+      <div id="nodeinfo" class="hidden">
+        <h3 id="ni-title"></h3>
+        <p id="ni-desc"></p>
+        <div class="foot"><button id="ni-close" class="tiny">知道了</button><span>要改配置点「自己改」</span></div>
+      </div>
+      <div id="runbar">
+        <div id="runhead">
+          <div class="seg">
+            <button id="mode-chat" class="segbtn on">对话</button>
+            <button id="mode-canvas" class="segbtn">改画布</button>
+          </div>
+          <span id="runhint"></span>
+          <button id="btn-undo" class="tiny" style="display:none;margin-left:auto">撤回 AI 改动</button>
+          <button id="btn-clear" class="tiny" style="margin-left:auto">清空</button>
+          <button id="btn-stop" class="tiny">停止</button>
+        </div>
+        <div id="out"></div>
+        <div id="inputrow">
+          <input id="runinput" placeholder="也可以在这里说一句（等同于在「打字输入」那块积木里说）">
+          <button id="btn-run" class="primary">发送</button>
+        </div>
+      </div>
+    </section>
+
+    <aside id="inspector">
+      <div class="sec">
+        <h3>当前选中</h3>
+        <div id="selinfo" class="kv">点一块积木，或点一条连线。</div>
+      </div>
+      <div class="sec">
+        <h3>节点配置（JSON）</h3>
+        <textarea id="cfg" placeholder="{}" disabled></textarea>
+      </div>
+      <div class="sec" id="tools-sec" style="display:none">
+        <h3>工具（AI 的手）</h3>
+        <div id="tools-list"></div>
+      </div>
+      <div class="sec" id="ai-sec" style="display:none">
+        <h3>让 AI 写这块</h3>
+        <input id="ai-note" class="aiin" placeholder="补充要求（可空）">
+        <button id="btn-ai" class="primary" style="margin-top:6px;width:100%">开始写实现</button>
+        <div class="kv" id="ai-state"></div>
+      </div>
+      <div class="sec" id="step-sec" style="display:none">
+        <h3>这一步（上一轮）</h3>
+        <div id="step-body" class="kv"></div>
+      </div>
+      <div class="sec">
+        <h3>校验</h3>
+        <div id="order"></div>
+        <div id="errors"></div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<div id="modal" class="hidden">
+  <div class="sheet">
+    <h2>新建积木 · 先定接口，再谈实现</h2>
+    <p class="hint">许愿没用。先把「收什么类型、出什么类型」定死——这是出生证。实现可以后补，也可以交给 AI 代笔，但接口一旦定了，类型对不上的东西永远连不上。</p>
+    <div class="grid2">
+      <label class="f">id（小写字母/数字/点，如 my.block）<input id="f-id" placeholder="my.block"></label>
+      <label class="f">标题<input id="f-title" placeholder="一句话说清干什么"></label>
+    </div>
+    <label class="f">说明（写给 AI 看，必填）<textarea id="f-desc" rows="2" placeholder="它接收什么、做什么、产出什么"></textarea></label>
+    <div class="ports-box">
+      <div class="ph">入口（in）<button class="tiny" id="add-in">＋</button></div>
+      <div id="rows-in"></div>
+      <div class="ph">出口（out）<button class="tiny" id="add-out">＋</button></div>
+      <div id="rows-out"></div>
+    </div>
+    <div class="ferr" id="f-err"></div>
+    <div class="foot">
+      <button id="btn-cancel">取消</button>
+      <button id="btn-create" class="primary">创建骨架</button>
+    </div>
+  </div>
+</div>
+
+<div id="asmmodal" class="hidden">
+  <div class="sheet" style="width:720px">
+    <h2>这一轮发给模型的</h2>
+    <p class="hint">六个槽位，顺序就是缓存顺序：越靠前的越不该变。</p>
+    <div id="asm-body" style="font:12px/1.7 Consolas,monospace;white-space:pre-wrap;max-height:60vh;overflow:auto"></div>
+    <div class="foot"><button id="asm-close">知道了</button></div>
+  </div>
+</div>
+
+<div id="aimodal" class="hidden">
+  <div class="sheet">
+    <h2>你想加什么功能？</h2>
+    <p class="hint">说人话就行。AI 先判断：现有积木够用就直接告诉你是谁；不够用才会造新的，而且先把接口念给你听，你点头它才动手。</p>
+    <textarea id="want" rows="3" placeholder="例如：把回答显示在网页上 / 把这一轮的关键结论记下来 / 换一个更聪明的模型"></textarea>
+    <div class="ferr" id="want-err"></div>
+    <div id="proposal" class="hidden"></div>
+    <div class="foot">
+      <span class="link" id="to-manual" style="margin-right:auto;line-height:30px">接口我自己定 →</span>
+      <button id="btn-design" class="primary">让 AI 判断</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const NS = 'http://www.w3.org/2000/svg'
+const W = 180, HEAD = 28, ROW = 20, PAD = 8
+const TYPE_COLOR = { text: '#58a6ff', messages: '#3fb950', json: '#d29922', error: '#f85149', signal: '#a371f7', usage: '#79c0ff', image: '#db6d28', audio: '#db6d28' }
+function typeColor(t) { return String(t).startsWith('stream') ? '#a371f7' : (TYPE_COLOR[t] ?? '#6e7681') }
+const TYPE_LABEL = { text: '文字', messages: '对话', json: '数据', signal: '信号', error: '错误', usage: '用量', image: '图片', audio: '音频' }
+function typeLabel(t) {
+  const m = /^stream<(.+)>$/.exec(String(t))
+  if (m) return '流式' + (TYPE_LABEL[m[1]] ?? m[1])
+  return TYPE_LABEL[t] ?? t
+}
+
+const state = {
+  doc: { version: '0.2', nodes: {}, links: [], view: { x: 40, y: 40, k: 1 } },
+  blocks: [],
+  byId: {},
+  sel: null,            // { kind: 'node'|'edge', id }
+  drag: null,           // { kind:'node'|'pan', alias, dx, dy, ox, oy }
+  linking: null,        // { from: 'alias.port', type }
+  errors: [],
+  dirty: false,
+  chatMode: 'chat',   // 'chat' 和组装好的 AI 说话 / 'canvas' 让 AI 改画布
+  simple: true,       // 简单视图：只显示主线，记忆/工具收成小标签
+  editing: false,     // 看图 / 自己改
+}
+
+const $ = (id) => document.getElementById(id)
+const svg = $('svg'), viewport = $('viewport'), gEdges = $('edges'), gNodes = $('nodes'), temp = $('temp')
+
+// ── 坐标 ─────────────────────────────────────────────
+function toWorld(ev) {
+  const r = svg.getBoundingClientRect()
+  const v = state.doc.view
+  return { x: (ev.clientX - r.left - v.x) / v.k, y: (ev.clientY - r.top - v.y) / v.k }
+}
+function applyView() {
+  const v = state.doc.view
+  viewport.setAttribute('transform', `translate(${v.x},${v.y}) scale(${v.k})`)
+}
+
+/** 缩放到能看见全部节点（底部给运行条留位置） */
+function fitView() {
+  const aliases = Object.keys(state.doc.nodes)
+  if (!aliases.length) return
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
+  for (const a of aliases) {
+    const n = state.doc.nodes[a]
+    minX = Math.min(minX, n.at[0]); minY = Math.min(minY, n.at[1])
+    maxX = Math.max(maxX, n.at[0] + W); maxY = Math.max(maxY, n.at[1] + nodeHeight(a))
+  }
+  const r = svg.getBoundingClientRect()
+  const availW = Math.max(200, r.width - 60)
+  const availH = Math.max(160, r.height - 210)
+  const k = Math.min(1.15, availW / Math.max(1, maxX - minX), availH / Math.max(1, maxY - minY))
+  state.doc.view.k = Math.max(0.3, k)
+  state.doc.view.x = 30 - minX * state.doc.view.k
+  state.doc.view.y = 30 - minY * state.doc.view.k
+  applyView()
+}
+
+// ── 端口与几何 ────────────────────────────────────────
+function manifest(alias) { return state.byId[state.doc.nodes[alias]?.block] }
+function ports(alias) {
+  const m = manifest(alias)
+  if (!m) return { in: [], out: [] }
+  const ins = [...(m.ports.in ?? [])]
+  // 入端口按上游节点的纵向位置排：上面来的接上面的口，下面来的接下面的口
+  if (ins.length > 1) {
+    const srcY = (name) => {
+      const link = state.doc.links.find((l) => l.to === alias + '.' + name && !l.pull)
+      if (!link) return Number.POSITIVE_INFINITY
+      const [src] = splitRef(link.from)
+      const n = state.doc.nodes[src]
+      return n ? n.at[1] : Number.POSITIVE_INFINITY
+    }
+    ins.sort((x, y) => srcY(x.name) - srcY(y.name))
+  }
+  return { in: ins, out: [...(m.ports.out ?? []), ...(m.ports.err ?? []).map((p) => ({ ...p, err: true }))] }
+}
+function baseHeight(alias) {
+  const p = ports(alias)
+  return HEAD + Math.max(p.in.length, p.out.length, 1) * ROW + PAD
+}
+/** agent 节点多一行，用来显示它手上的工具 */
+function nodeTools(alias) {
+  const id = String(state.doc.nodes[alias]?.block ?? '')
+  if (!id.startsWith('agent.')) return null
+  return state.doc.nodes[alias]?.config?.tools ?? []
+}
+function isTriggerNode(alias) {
+  const m = manifest(alias)
+  if (!m) return false
+  if (!String(state.doc.nodes[alias]?.block ?? '').startsWith('trigger.')) return false
+  return (m.ports.out ?? []).some((p) => p.name === 'input' && p.type === 'text')
+}
+function nodeHeight(alias) {
+  return baseHeight(alias)
+    + (nodeTools(alias) !== null ? 24 : 0)
+    + (isTriggerNode(alias) ? 36 : 0)
+}
+function portPos(alias, side, name) {
+  const p = ports(alias)
+  const list = side === 'in' ? p.in : p.out
+  const i = Math.max(0, list.findIndex((x) => x.name === name))
+  const at = state.doc.nodes[alias].at
+  return { x: at[0] + (side === 'in' ? 0 : W), y: at[1] + HEAD + i * ROW + ROW / 2 }
+}
+function pathFor(fromRef, toRef, deferred, pull) {
+  if (pull) {
+    const [fa] = splitRef(fromRef)
+    const [ta] = splitRef(toRef)
+    const na = state.doc.nodes[fa], nb = state.doc.nodes[ta]
+    if (!na || !nb) return ''
+    const a = { x: na.at[0] + W, y: na.at[1] + baseHeight(fa) / 2 }
+    const b = { x: nb.at[0] - 7, y: nb.at[1] + baseHeight(ta) / 2 }
+    const dx = Math.max(40, Math.abs(b.x - a.x) * 0.5)
+    return `M ${a.x} ${a.y} C ${a.x + dx} ${a.y}, ${b.x - dx} ${b.y}, ${b.x} ${b.y}`
+  }
+  const [fa, fp] = splitRef(fromRef)
+  const [ta, tp] = splitRef(toRef)
+  if (!fa || !ta) return ''
+  const a = portPos(fa, 'out', fp)
+  const b0 = portPos(ta, 'in', tp)
+  const b = { x: b0.x - 7, y: b0.y }   // 留 7px 给箭头，箭头尖正好抵住插口
+  const dx = Math.max(40, Math.abs(b.x - a.x) * 0.5)
+  if (deferred) {
+    // 回边从下面绕过去，不穿过中间的积木
+    const dip = 70
+    return `M ${a.x} ${a.y} C ${a.x + dx} ${a.y + dip}, ${b.x - dx} ${b.y + dip}, ${b.x} ${b.y}`
+  }
+  return `M ${a.x} ${a.y} C ${a.x + dx} ${a.y}, ${b.x - dx} ${b.y}, ${b.x} ${b.y}`
+}
+function splitRef(ref) {
+  const s = String(ref)
+  const i = s.lastIndexOf('.')
+  if (i < 0) return [null, null]
+  return [s.slice(0, i), s.slice(i + 1)]
+}
+
+// ── 渲染 ─────────────────────────────────────────────
+function render() {
+  gNodes.innerHTML = ''
+  gEdges.innerHTML = ''
+  const hidden = simpleHidden()
+  for (const [alias, node] of Object.entries(state.doc.nodes)) {
+    if (hidden.has(alias)) continue
+    const m = manifest(alias)
+    const h = nodeHeight(alias)
+    const g = document.createElementNS(NS, 'g')
+    g.setAttribute('class', 'node' + (state.sel?.kind === 'node' && state.sel.id === alias ? ' sel' : '') + (isIdle(alias) ? ' idle' : ''))
+    g.dataset.alias = alias
+
+    const tip = document.createElementNS(NS, 'title')
+    tip.textContent = [node.block, m?.description ?? '', '入：' + (m?.ports.in ?? []).map((p) => p.name + ':' + p.type).join(', '),
+      '出：' + (m?.ports.out ?? []).map((p) => p.name + ':' + p.type).join(', ')].join('\n')
+    g.appendChild(tip)
+
+    const rect = document.createElementNS(NS, 'rect')
+    rect.setAttribute('class', 'box')
+    rect.setAttribute('x', node.at[0]); rect.setAttribute('y', node.at[1])
+    rect.setAttribute('width', W); rect.setAttribute('height', h); rect.setAttribute('rx', 8)
+    g.appendChild(rect)
+
+    const t = document.createElementNS(NS, 'text')
+    t.setAttribute('class', 'title'); t.setAttribute('x', node.at[0] + 10); t.setAttribute('y', node.at[1] + 18)
+    t.textContent = m?.title ?? node.block
+    g.appendChild(t)
+
+    const sub = document.createElementNS(NS, 'text')
+    sub.setAttribute('class', 'sub'); sub.setAttribute('x', node.at[0] + 10); sub.setAttribute('y', node.at[1] + 18)
+    if (isIdle(alias)) {
+      sub.setAttribute('x', node.at[0] + W - 10); sub.setAttribute('text-anchor', 'end')
+      sub.textContent = '待命'
+    } else {
+      sub.textContent = ''
+    }
+    g.appendChild(sub)
+
+    const p = ports(alias)
+    p.in.forEach((port, i) => drawPort(g, alias, 'in', port, i))
+    p.out.forEach((port, i) => drawPort(g, alias, 'out', port, i))
+
+    const tools = nodeTools(alias)
+    if (tools) drawToolRow(g, alias, tools)
+    if (isTriggerNode(alias)) drawTriggerInput(g, alias)
+
+    g.addEventListener('pointerdown', onNodeDown)
+    gNodes.appendChild(g)
+  }
+
+  for (const [i, link] of state.doc.links.entries()) {
+    if (hidden.has(splitRef(link.from)[0]) || hidden.has(splitRef(link.to)[0])) continue
+    const path = document.createElementNS(NS, 'path')
+    const selected = state.sel?.kind === 'edge' && state.sel.id === i
+    path.setAttribute('class', 'edge' + (isErrLink(link) ? ' err' : '') + (link.deferred ? ' deferred' : '') + (link.pull ? ' pull' : '') + (selected ? ' sel' : ''))
+    path.setAttribute('marker-end', selected ? 'url(#arrow-sel)' : 'url(#arrow)')
+    path.setAttribute('d', pathFor(link.from, link.to, link.deferred, link.pull))
+    path.addEventListener('pointerdown', (ev) => { ev.stopPropagation(); select('edge', i) })
+    gEdges.appendChild(path)
+  }
+
+  drawMemoryPill()
+  applyView()
+  refreshPanel()
+  refreshPill()
+}
+
+function drawPort(g, alias, side, port, i) {
+  const at = state.doc.nodes[alias].at
+  const x = at[0] + (side === 'in' ? 0 : W)
+  const y = at[1] + HEAD + i * ROW + ROW / 2
+  const dot = document.createElementNS(NS, 'circle')
+  // 约定：左边入 = 空心（插口），右边出 = 实心（插头）
+  dot.setAttribute('class', 'port-dot ' + side + (port.err ? ' err' : ''))
+  dot.setAttribute('cx', x); dot.setAttribute('cy', y); dot.setAttribute('r', side === 'in' ? 4.5 : 4)
+  dot.style.fill = side === 'in' ? '#0d1117' : (port.err ? '#4a2222' : typeColor(port.type))
+  dot.style.stroke = port.err ? '#8b3a3a' : typeColor(port.type)
+  dot.style.strokeWidth = side === 'in' ? '2' : '1.2'
+  g.appendChild(dot)
+
+  const hit = document.createElementNS(NS, 'circle')
+  hit.setAttribute('class', 'port-hit')
+  hit.setAttribute('cx', x); hit.setAttribute('cy', y); hit.setAttribute('r', 10)
+  hit.dataset.alias = alias; hit.dataset.side = side; hit.dataset.port = port.name; hit.dataset.type = port.type
+  hit.classList.add(side)
+  // 连线中：只有类型相同的 in 端口可落，其余变暗且不接受
+  let compat = null
+  if (state.linking && side === 'in') {
+    compat = port.type === state.linking.type
+    hit.classList.add(compat ? 'compat' : 'incompat')
+    dot.classList.add(compat ? 'compat' : 'incompat')
+  }
+  g.appendChild(hit)
+
+  // 简单模式只留圆点；名字和类型进 tooltip
+  if (state.simple) {
+    const t2 = document.createElementNS(NS, 'title')
+    t2.textContent = `${port.label ? port.label + ' · ' : ''}${port.name} : ${typeLabel(port.type)}`
+    hit.appendChild(t2)
+    return
+  }
+
+  // 节点上只写端口名（类型挤不下，会在中间撞在一起）；类型进 tooltip 和圆点颜色
+  const label = document.createElementNS(NS, 'text')
+  label.setAttribute('class', 'port')
+  label.setAttribute('x', side === 'in' ? x + 12 : x - 12)
+  label.setAttribute('y', y + 3.5)
+  label.setAttribute('text-anchor', side === 'in' ? 'start' : 'end')
+  label.textContent = (port.label || port.name) + (port.required ? ' *' : '')
+  const tip = document.createElementNS(NS, 'title')
+  tip.textContent = `${port.label ? port.label + ' · ' : ''}${port.name} : ${typeLabel(port.type)}（${port.type}）`
+  label.appendChild(tip)
+  if (compat === false) label.style.opacity = '0.3'
+  g.appendChild(label)
+}
+
+function drawToolRow(g, alias, tools) {
+  const at = state.doc.nodes[alias].at
+  const y = at[1] + baseHeight(alias)
+
+  const line = document.createElementNS(NS, 'line')
+  line.setAttribute('x1', at[0] + 8); line.setAttribute('x2', at[0] + W - 8)
+  line.setAttribute('y1', y); line.setAttribute('y2', y)
+  line.setAttribute('stroke', '#30363d')
+  g.appendChild(line)
+
+  const label = document.createElementNS(NS, 'text')
+  label.setAttribute('class', 'port')
+  label.setAttribute('x', at[0] + 10); label.setAttribute('y', y + 15)
+  label.style.fontSize = '10px'
+  if (tools.length === 0) {
+    label.style.fill = '#6e7681'
+    label.textContent = '没有工具（选中后可勾）'
+    g.appendChild(label)
+    return
+  }
+  label.textContent = '手：' + tools.slice(0, 4).map((t) => t.label || t.name).join(' · ') +
+    (tools.length > 4 ? ' +' + (tools.length - 4) : '')
+  const tip = document.createElementNS(NS, 'title')
+  tip.textContent = tools.map((t) => (t.label || t.name) + '（' + t.name + '）').join('\n')
+  label.appendChild(tip)
+  g.appendChild(label)
+}
+
+/** 触发器节点自带输入框：说一句话的地方就在这块积木上 */
+function drawTriggerInput(g, alias) {
+  const at = state.doc.nodes[alias].at
+  const y = at[1] + baseHeight(alias) + (nodeTools(alias) !== null ? 24 : 0)
+
+  const fo = document.createElementNS(NS, 'foreignObject')
+  fo.setAttribute('x', at[0] + 8)
+  fo.setAttribute('y', y + 6)
+  fo.setAttribute('width', W - 16)
+  fo.setAttribute('height', 28)
+
+  const box = document.createElementNS('http://www.w3.org/1999/xhtml', 'div')
+  box.setAttribute('style', 'display:flex;gap:4px;align-items:center;font:11px/1.2 system-ui,sans-serif')
+
+  const input = document.createElement('input')
+  input.type = 'text'
+  input.placeholder = '说一句话…'
+  input.value = drafts[alias] ?? ''
+  input.setAttribute('style', 'flex:1;min-width:0;background:#0d1117;color:#c9d1d9;border:1px solid #30363d;border-radius:5px;padding:4px 6px;font-size:11px;outline:none')
+  input.addEventListener('input', () => { drafts[alias] = input.value })
+
+  const btn = document.createElement('button')
+  btn.textContent = '发'
+  btn.setAttribute('style', 'background:#1f6feb;color:#fff;border:0;border-radius:5px;padding:4px 8px;font-size:11px;cursor:pointer')
+
+  const fire = () => {
+    const text = input.value.trim()
+    if (!text) return
+    input.value = ''
+    drafts[alias] = ''
+    runTurn(text)
+  }
+
+  input.addEventListener('keydown', (ev) => {
+    ev.stopPropagation()
+    if (ev.key === 'Enter') { ev.preventDefault(); fire() }
+  })
+  btn.addEventListener('click', (ev) => { ev.preventDefault(); fire() })
+
+  // 输入时不要触发节点拖动、也不要触发画布平移
+  for (const el of [input, btn, box, fo]) {
+    el.addEventListener('pointerdown', (ev) => ev.stopPropagation())
+  }
+
+  box.appendChild(input)
+  box.appendChild(btn)
+  fo.appendChild(box)
+  g.appendChild(fo)
+}
+
+const drafts = {}   // alias → 没发出去的草稿（重绘时不丢）
+
+function isIdle(alias) {
+  if (state.doc.links.some((l) => splitRef(l.to)[0] === alias)) return false
+  return (manifest(alias)?.builtin ?? 'none') === 'none'
+}
+function isErrLink(link) {
+  const [fa, fp] = splitRef(link.from)
+  const m = manifest(fa)
+  return (m?.ports?.err ?? []).some((p) => p.name === fp)
+}
+
+// ── 交互：画布平移 / 缩放 ─────────────────────────────
+svg.addEventListener('pointerdown', (ev) => {
+  if (ev.target !== svg && ev.target !== viewport) return
+  state.drag = { kind: 'pan', ox: ev.clientX, oy: ev.clientY, vx: state.doc.view.x, vy: state.doc.view.y }
+  svg.setPointerCapture(ev.pointerId)
+  select(null)
+})
+svg.addEventListener('wheel', (ev) => {
+  ev.preventDefault()
+  const v = state.doc.view
+  const r = svg.getBoundingClientRect()
+  const mx = ev.clientX - r.left, my = ev.clientY - r.top
+  const k2 = Math.min(2.2, Math.max(0.35, v.k * (ev.deltaY < 0 ? 1.12 : 1 / 1.12)))
+  v.x = mx - ((mx - v.x) * k2) / v.k
+  v.y = my - ((my - v.y) * k2) / v.k
+  v.k = k2
+  applyView()
+  markDirty()
+}, { passive: false })
+
+svg.addEventListener('pointermove', (ev) => {
+  const d = state.drag
+  if (!d) {
+    if (state.linking) {
+      const w = toWorld(ev)
+      const [fa, fp] = splitRef(state.linking.from)
+      const a = portPos(fa, 'out', fp)
+      temp.setAttribute('d', `M ${a.x} ${a.y} L ${w.x} ${w.y}`)
+    }
+    return
+  }
+  if (d.kind === 'pan') {
+    state.doc.view.x = d.vx + (ev.clientX - d.ox)
+    state.doc.view.y = d.vy + (ev.clientY - d.oy)
+    applyView()
+    return
+  }
+  if (d.kind === 'node') {
+    const w = toWorld(ev)
+    const node = state.doc.nodes[d.alias]
+    node.at = [Math.round(w.x - d.dx), Math.round(w.y - d.dy)]
+    render()
+  }
+})
+
+svg.addEventListener('pointerup', () => {
+  state.drag = null
+})
+
+// 连线在 pointerup 时落地：拖出端口 → 松手落在 in 端口上。
+// 不能在 in 端口上再按一次——一根指针没法按两次。
+document.addEventListener('pointerup', (ev) => {
+  if (!state.linking) return
+  const el = document.elementFromPoint(ev.clientX, ev.clientY)
+  const target = el && el.dataset && el.dataset.side === 'in' ? el : null
+  if (target) {
+    addLink(state.linking.from, target.dataset.alias + '.' + target.dataset.port,
+      state.linking.type, target.dataset.type)
+  }
+  state.linking = null
+  temp.style.display = 'none'
+  temp.setAttribute('d', '')
+  render()
+})
+
+function onNodeDown(ev) {
+  const alias = ev.currentTarget.dataset.alias
+  if (!state.editing) { select('node', alias); return }   // 看图模式：只能点选
+  const hit = ev.target.closest?.('.port-hit')
+  if (hit) {
+    ev.stopPropagation()
+    // 只能从 out 端口起手；落点由 document 的 pointerup 处理
+    if (hit.dataset.side === 'out') {
+      state.linking = { from: alias + '.' + hit.dataset.port, type: hit.dataset.type }
+      temp.style.display = ''
+      render()
+    }
+    return
+  }
+  const w = toWorld(ev)
+  const at = state.doc.nodes[alias].at
+  state.drag = { kind: 'node', alias, dx: w.x - at[0], dy: w.y - at[1] }
+  select('node', alias)
+  svg.setPointerCapture(ev.pointerId)
+  ev.stopPropagation()
+}
+
+/** 加这条线会不会形成回环（跨轮边不算） */
+function wouldCycle(from, to) {
+  const adj = new Map()
+  for (const l of state.doc.links) {
+    if (l.deferred) continue
+    const f = splitRef(l.from)[0]
+    const t = splitRef(l.to)[0]
+    if (!f || !t) continue
+    if (!adj.has(f)) adj.set(f, [])
+    adj.get(f).push(t)
+  }
+  const start = splitRef(from)[0]
+  const target = splitRef(to)[0]
+  const seen = new Set()
+  const stack = [target]
+  while (stack.length) {
+    const n = stack.pop()
+    if (n === start) return true
+    if (seen.has(n)) continue
+    seen.add(n)
+    for (const m of adj.get(n) ?? []) stack.push(m)
+  }
+  return false
+}
+
+function addLink(from, to, fromType, toType) {
+  const [fa] = splitRef(from), [ta] = splitRef(to)
+  if (fa === ta) return fail('不能连到同一块积木自己')
+  if (fromType !== toType) return fail(`类型不闭合：${fromType} → ${toType}。中间需要一块转换积木。`)
+  if (state.doc.links.some((l) => l.from === from && l.to === to)) return
+
+  const link = { from, to }
+  if (wouldCycle(from, to)) {
+    // 回环一律当作跨轮：同轮内的真环会死循环，跨轮才是记忆、存档这类回边
+    link.deferred = true
+    addMsg('sys', '这条线会让流程绕回来，已标成「跨轮」（虚线）：它不会在本轮被再触发一次。')
+  }
+  state.doc.links.push(link)
+  markDirty(); render()
+}
+
+// ── 积木墙 → 画布 ────────────────────────────────────
+let dragBlock = null
+function renderPalette() {
+  const q = $('search').value.trim().toLowerCase()
+  const box = $('blocks')
+  box.innerHTML = ''
+  const ROLE_ORDER = ['起点', '处理', '出口', '说明', '工具', '其他']
+  const groups = new Map()
+  for (const b of state.blocks) {
+    // 工具不是画布节点：它们由 agent.tool 调用，拖上画布只会多一个没有端口的空壳
+    if (b.role === '工具') continue
+    if (state.simple && b.id === 'memory.long') continue
+    const hay = [b.id, b.title, b.description, ...(b.capabilities ?? [])].join(' ').toLowerCase()
+    if (q && !hay.includes(q)) continue
+    const role = b.role || '其他'
+    if (!groups.has(role)) groups.set(role, [])
+    groups.get(role).push(b)
+  }
+
+  for (const role of ROLE_ORDER) {
+    const list = groups.get(role)
+    if (!list?.length) continue
+    const h = document.createElement('div')
+    h.className = 'role'
+    h.textContent = role + ' · ' + list.length
+    box.appendChild(h)
+    for (const b of list) box.appendChild(makeBlockCard(b))
+  }
+
+  if (!q) {
+    const note = document.createElement('div')
+    note.className = 'note'
+    note.textContent = '工具（读文件、写文件、跑脚本）挂在「会动手的助手」身上：选中它，右侧可以勾。'
+    box.appendChild(note)
+  }
+}
+
+function makeBlockCard(b) {
+    const el = document.createElement('div')
+    el.className = 'blk'
+    el.draggable = true
+    el.title = b.id + '\n' + (b.description ?? '')
+    el.innerHTML = `<b>${esc(b.title)}</b>
+      <small class="desc">${esc(b.brief || b.description || '')}</small>`
+    el.addEventListener('dragstart', (ev) => { dragBlock = b.id; ev.dataTransfer.setData('text/plain', b.id) })
+    return el
+}
+
+$('stage').addEventListener('dragover', (ev) => ev.preventDefault())
+$('stage').addEventListener('drop', (ev) => {
+  ev.preventDefault()
+  if (!state.editing) return
+  const id = dragBlock || ev.dataTransfer.getData('text/plain')
+  if (!id || !state.byId[id]) return
+  const w = toWorld(ev)
+  createNode(id, Math.round(w.x - W / 2), Math.round(w.y - 20))
+  dragBlock = null
+})
+
+function createNode(blockId, x, y) {
+  let n = 1
+  while (state.doc.nodes['n' + n]) n++
+  const alias = 'n' + n
+  state.doc.nodes[alias] = { block: blockId, at: [x, y] }
+  markDirty(); render(); select('node', alias)
+}
+
+// ── 选中与检查器 ─────────────────────────────────────
+function select(kind, id) {
+  state.sel = kind ? { kind, id } : null
+  render()
+}
+function refreshPanel() {
+  const sel = state.sel
+  const info = $('selinfo'), cfg = $('cfg')
+  $('ai-sec').style.display = 'none'
+  $('tools-sec').style.display = 'none'
+  $('step-sec').style.display = 'none'
+  const card = $('nodeinfo')
+  if (card) card.classList.add('hidden')
+  if (!sel) { info.textContent = '点一块积木，或点一条连线。'; cfg.value = ''; cfg.disabled = true; return }
+  if (sel.kind === 'edge') {
+    const l = state.doc.links[sel.id]
+    info.innerHTML = `<b>连线</b><br>${esc(l.from)} → ${esc(l.to)}`
+    cfg.value = ''; cfg.disabled = true
+    return
+  }
+  const alias = sel.id, node = state.doc.nodes[alias], m = manifest(alias)
+  info.innerHTML = `<b>${esc(m?.title ?? node.block)}</b><br>
+    <span style="color:#6e7681">${esc(node.block)} · 节点 ${esc(alias)}</span><br>
+    <span style="color:#6e7681">${esc(m?.description ?? '')}</span>`
+  cfg.disabled = false
+  cfg.value = JSON.stringify(node.config ?? {}, null, 2)
+  $('ai-sec').style.display = ''
+  $('ai-state').textContent = ''
+  if (String(node.block).startsWith('agent.')) {
+    $('tools-sec').style.display = ''
+    renderToolPicker(alias)
+  }
+  $('step-sec').style.display = ''
+  renderStep(alias)
+
+  // 看图模式没有右侧栏：点一下就给一张说明卡
+  if (!state.editing) {
+    $('ni-title').textContent = m?.title ?? node.block
+    $('ni-desc').textContent = m?.description ?? ''
+    $('nodeinfo').classList.remove('hidden')
+  }
+}
+
+function allToolDecls() {
+  const out = []
+  for (const b of state.blocks) for (const t of (b.tools ?? [])) out.push({ block: b.id, ...t })
+  return out
+}
+
+function renderToolPicker(alias) {
+  const box = $('tools-list')
+  box.innerHTML = ''
+  const node = state.doc.nodes[alias]
+  const chosen = new Set((node.config?.tools ?? []).map((t) => t.block + '::' + t.name))
+
+  for (const d of allToolDecls()) {
+    const row = document.createElement('label')
+    row.style.cssText = 'display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text);margin:3px 0;cursor:pointer'
+    const cb = document.createElement('input')
+    cb.type = 'checkbox'
+    cb.checked = chosen.has(d.block + '::' + d.name)
+    cb.onchange = () => {
+      node.config ??= {}
+      const list = node.config.tools ?? []
+      const i = list.findIndex((t) => t.block === d.block && t.name === d.name)
+      if (cb.checked && i < 0) {
+        list.push({ block: d.block, name: d.name, description: d.description, parameters: d.parameters, ...(d.op ? { op: d.op } : {}), label: d.label })
+      } else if (!cb.checked && i >= 0) {
+        list.splice(i, 1)
+      }
+      node.config.tools = list
+      markDirty()
+      render()
+    }
+    row.appendChild(cb)
+    const txt = document.createElement('span')
+    txt.textContent = (d.label || d.name) + (d.label && d.label !== d.name ? '（' + d.name + '）' : '')
+    row.appendChild(txt)
+    box.appendChild(row)
+  }
+  if (!box.childElementCount) box.innerHTML = '<div class="kv">没有可用的工具积木</div>'
+}
+
+$('cfg').addEventListener('change', () => {
+  if (state.sel?.kind !== 'node') return
+  try {
+    const v = JSON.parse($('cfg').value || '{}')
+    const node = state.doc.nodes[state.sel.id]
+    if (Object.keys(v).length) node.config = v; else delete node.config
+    markDirty()
+  } catch (e) { fail('配置不是合法 JSON：' + e.message) }
+})
+
+document.addEventListener('keydown', (ev) => {
+  if (!state.editing) return
+  if (ev.key !== 'Delete' && ev.key !== 'Backspace') return
+  if (['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return
+  const sel = state.sel
+  if (!sel) return
+  ev.preventDefault()
+  if (sel.kind === 'edge') {
+    state.doc.links.splice(sel.id, 1)
+  } else {
+    delete state.doc.nodes[sel.id]
+    state.doc.links = state.doc.links.filter((l) => splitRef(l.from)[0] !== sel.id && splitRef(l.to)[0] !== sel.id)
+  }
+  state.sel = null
+  markDirty(); render()
+})
+
+// ── 动作 ─────────────────────────────────────────────
+function markDirty() { state.dirty = true; refreshPill() }
+function fail(msg) { $('errors').textContent = msg }
+
+async function api(path, body) {
+  const res = await fetch(path, body === undefined ? {} : {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+  })
+  const j = await res.json().catch(() => ({ ok: false, error: '返回不是 JSON' }))
+  if (!res.ok || j.ok === false) throw new Error(j.error || ('HTTP ' + res.status))
+  return j
+}
+
+$('btn-save').onclick = async () => {
+  try {
+    await api('/api/assembly', state.doc)
+    state.dirty = false
+    $('out').innerHTML = '<span class="ok">已保存到 assembly.canvas.json</span>'
+    refreshPill()
+  } catch (e) { fail('保存失败：' + e.message) }
+}
+
+$('btn-validate').onclick = async () => {
+  try {
+    const r = await api('/api/validate', state.doc)
+    state.errors = r.errors
+    $('errors').textContent = r.errors.length ? r.errors.join('\n') : ''
+    $('order').textContent = r.order.length ? '执行顺序：' + r.order.join(' → ') : ''
+    if (r.ok) $('order').textContent += '   ✅ 通过'
+  } catch (e) { fail('校验失败：' + e.message) }
+}
+
+$('btn-layout').onclick = async () => {
+  try {
+    const r = await api('/api/layout', state.doc)
+    for (const [alias, p] of Object.entries(r.at)) {
+      if (state.doc.nodes[alias]) state.doc.nodes[alias].at = [p[0], p[1]]
+    }
+    markDirty(); render(); fitView()
+  } catch (e) { fail('整理失败：' + e.message) }
+}
+
+$('btn-run').onclick = runTurn
+$('runinput').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') runTurn() })
+
+async function runTurn(textArg) {
+  const input = $('runinput')
+  const text = typeof textArg === 'string' ? textArg.trim() : input.value.trim()
+  if (!text) return
+  if (typeof textArg !== 'string') input.value = ''
+  if (state.chatMode === 'canvas') return runCanvasTurn(text)
+  addMsg('you', text)
+  const reply = addMsg('ai', '…')
+  try {
+    await api('/api/assembly', state.doc)  // 跑之前先落盘，避免跑的是旧画布
+    state.dirty = false; refreshPill()
+
+    clearNodeStates()
+    const res = await fetch('/api/run', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ input: text }),
+    })
+    if (!res.ok) throw new Error('HTTP ' + res.status + '：' + (await res.text()).slice(0, 200))
+
+    const reader = res.body.getReader()
+    const dec = new TextDecoder()
+    let buf = ''
+    let doneText = ''
+    let dead = []
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      buf += dec.decode(value, { stream: true })
+      let i
+      while ((i = buf.indexOf('\n')) >= 0) {
+        const raw = buf.slice(0, i).trim()
+        buf = buf.slice(i + 1)
+        if (!raw) continue
+        let e
+        try { e = JSON.parse(raw) } catch { continue }
+        if (e.t === 'node') markNode(e.alias, e.phase)
+        else if (e.t === 'done') { doneText = e.text ?? ''; dead = e.dead ?? [] }
+        else if (e.t === 'error') throw new Error(e.error)
+      }
+    }
+
+    reply.textContent = doneText || '（没有输出）'
+    if (dead.length) {
+      addMsg('sys', '死信 ' + dead.length + ' 条：' + dead.map((d) => d.alias + ': ' + d.error).join(' | '))
+    }
+    if (state.sel?.kind === 'node') renderStep(state.sel.id)
+  } catch (e) {
+    reply.textContent = '✗ ' + e.message
+  }
+  scrollOut()
+}
+
+/** 简单视图里被收起来的节点：记忆 */
+function simpleHidden() {
+  const set = new Set()
+  if (!state.simple) return set
+  for (const [alias, node] of Object.entries(state.doc.nodes)) {
+    if (node.block === 'memory.long') set.add(alias)
+  }
+  return set
+}
+
+/** 简单视图下，在拼装节点下面挂一个小标签，点它展开 */
+function drawMemoryPill() {
+  if (!state.simple) return
+  const memAlias = Object.keys(state.doc.nodes).find((a) => state.doc.nodes[a].block === 'memory.long')
+  const cAlias = Object.keys(state.doc.nodes).find((a) => state.doc.nodes[a].block === 'context.assemble')
+  if (!memAlias || !cAlias) return
+  const at = state.doc.nodes[cAlias].at
+  const y = at[1] + baseHeight(cAlias) + 6
+
+  const g = document.createElementNS(NS, 'g')
+  g.style.cursor = 'pointer'
+  const rect = document.createElementNS(NS, 'rect')
+  rect.setAttribute('x', at[0]); rect.setAttribute('y', y)
+  rect.setAttribute('width', 118); rect.setAttribute('height', 20); rect.setAttribute('rx', 10)
+  rect.setAttribute('fill', '#0f2233'); rect.setAttribute('stroke', '#2f81f7'); rect.setAttribute('stroke-width', '1')
+  const tx = document.createElementNS(NS, 'text')
+  tx.setAttribute('x', at[0] + 10); tx.setAttribute('y', y + 14)
+  tx.setAttribute('class', 'port'); tx.style.fontSize = '10px'
+  tx.setAttribute('fill', '#c9d1d9'); tx.textContent = '记忆 · 在取用'
+  g.appendChild(rect); g.appendChild(tx)
+  g.addEventListener('pointerdown', (ev) => {
+    ev.stopPropagation()
+    state.simple = false
+    setViewMode()
+    select('node', memAlias)
+  })
+  gNodes.appendChild(g)
+}
+
+function setViewMode() {
+  $('btn-view').textContent = state.simple ? '看全部' : '只看主线'
+  document.body.classList.toggle('simple', state.simple)
+  render()
+}
+
+/** 看图 / 自己改：看图时没有左栏、不能拖、不能删 */
+function setEditMode(editing) {
+  state.editing = editing
+  if (editing) state.simple = false
+  document.body.classList.toggle('view', !editing)
+  document.body.classList.toggle('simple', state.simple)
+  $('btn-edit').textContent = editing ? '改完了' : '自己改'
+  $('btn-save').style.display = editing ? '' : 'none'
+  $('btn-layout').style.display = editing ? '' : 'none'
+  $('btn-view').textContent = state.simple ? '看全部' : '只看主线'
+  render()
+}
+
+$('btn-edit').onclick = () => setEditMode(!state.editing)
+$('btn-ai-new').onclick = openAIModal
+
+$('btn-view').onclick = () => { state.simple = !state.simple; setViewMode() }
+
+function clearNodeStates() {
+  for (const g of document.querySelectorAll('g.node')) g.classList.remove('running', 'done', 'errored')
+}
+
+function markNode(alias, phase) {
+  const g = document.querySelector('g.node[data-alias="' + alias + '"]')
+  if (!g) return
+  if (phase === 'start') { g.classList.add('running'); g.classList.remove('done', 'errored') }
+  else if (phase === 'end') { g.classList.remove('running'); g.classList.add('done') }
+  else { g.classList.remove('running'); g.classList.add('errored') }
+}
+
+async function renderStep(alias) {
+  const box = $('step-body')
+  if (!box) return
+  box.textContent = '…'
+  try {
+    const tr = await api('/api/trace')
+    const step = (tr.steps ?? []).find((s) => s.alias === alias)
+    if (!step) { box.textContent = '这一轮还没跑过它。'; return }
+
+    const rows = ['耗时 ' + step.ms + 'ms']
+    if (step.input !== undefined) rows.push('收到：' + renderValue(step.input))
+    for (const o of step.outputs ?? []) rows.push('出 ' + o.port + '：' + renderValue(o.value))
+    box.innerHTML = rows.map((r) => '<div style="margin:6px 0">' + esc(r).replace(/\n/g, '<br>') + '</div>').join('')
+  } catch (e) {
+    box.textContent = '读轨迹失败：' + e.message
+  }
+}
+
+function renderValue(v) {
+  if (v == null) return '（空）'
+  if (typeof v === 'string') return v.length > 700 ? v.slice(0, 700) + '…（共 ' + v.length + ' 字）' : v
+  if (Array.isArray(v) && v.length && v[0] && typeof v[0] === 'object' && 'role' in v[0]) {
+    return v.map((m, i) => {
+      const c = typeof m.content === 'string' ? m.content : JSON.stringify(m.content)
+      return (i + 1) + '. ' + m.role + '：' + (c.length > 500 ? c.slice(0, 500) + '…' : c)
+    }).join('\n')
+  }
+  try {
+    const s = JSON.stringify(v, null, 1)
+    return s.length > 900 ? s.slice(0, 900) + '…' : s
+  } catch { return String(v) }
+}
+
+async function runCanvasTurn(text) {
+  addMsg('you', text)
+  const thinking = addMsg('sys', '正在看画布…')
+  try {
+    const res = await fetch('/api/ai/canvas', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ want: text }),
+    })
+    if (!res.ok) throw new Error('HTTP ' + res.status + '：' + (await res.text()).slice(0, 300))
+
+    const reader = res.body.getReader()
+    const dec = new TextDecoder()
+    let buf = ''
+    let answer = ''
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      buf += dec.decode(value, { stream: true })
+      let i
+      while ((i = buf.indexOf('\n')) >= 0) {
+        const raw = buf.slice(0, i).trim()
+        buf = buf.slice(i + 1)
+        if (!raw) continue
+        let e
+        try { e = JSON.parse(raw) } catch { continue }
+        if (e.t === 'evt' && e.type === 'tool') {
+          if (e.phase === 'call') addMsg('sys', '→ ' + e.name + ' ' + JSON.stringify(e.args).slice(0, 140))
+          else addMsg('sys', '   ' + (e.ok ? '✓' : '✗') + ' ' + String(e.preview).slice(0, 200))
+        } else if (e.t === 'done') {
+          answer = e.answer || ''
+          if (e.doc) {
+            state.doc = e.doc
+            state.dirty = false
+            render()
+            refreshPill()
+          }
+        } else if (e.t === 'error') {
+          addMsg('sys', '✗ ' + e.error)
+        }
+      }
+    }
+    thinking.textContent = '画布已更新（不满意可以点「撤回 AI 改动」）'
+    if (answer) addMsg('ai', answer)
+  } catch (e) {
+    thinking.textContent = '✗ ' + e.message
+  }
+}
+
+function setChatMode(mode) {
+  state.chatMode = mode
+  $('mode-chat').classList.toggle('on', mode === 'chat')
+  $('mode-canvas').classList.toggle('on', mode === 'canvas')
+  $('btn-undo').style.display = mode === 'canvas' ? '' : 'none'
+  $('runinput').placeholder = mode === 'canvas'
+    ? '说要改什么，例如：加一块屏幕接在复读机后面'
+    : '和它说一句话…（用的是当前画布，先保存再发）'
+}
+
+$('mode-chat').onclick = () => setChatMode('chat')
+$('mode-canvas').onclick = () => setChatMode('canvas')
+
+$('btn-undo').onclick = async () => {
+  try {
+    const r = await api('/api/canvas/undo', {})
+    state.doc = r.doc
+    state.dirty = false
+    render()
+    addMsg('sys', '已撤回上一次 AI 对画布的改动。')
+  } catch (e) {
+    addMsg('sys', '✗ ' + e.message)
+  }
+}
+
+function addMsg(kind, text) {
+  const out = $('out')
+  const d = document.createElement('div')
+  d.className = 'msg ' + kind
+  if (kind !== 'sys') {
+    const who = document.createElement('span')
+    who.className = 'who'
+    who.textContent = kind === 'you' ? '你' : '星枢'
+    d.appendChild(who)
+  }
+  const body = document.createElement('span')
+  body.textContent = text
+  d.appendChild(body)
+  out.appendChild(d)
+  scrollOut()
+  return body
+}
+
+function scrollOut() {
+  const out = $('out')
+  out.scrollTop = out.scrollHeight
+}
+
+function refreshModelHint() {
+  const blocks = Object.values(state.doc.nodes).map((n) => n.block)
+  let label = '没有模型'
+  if (blocks.some((b) => b.startsWith('agent.'))) label = '会动手的助手'
+  else if (blocks.includes('llm.echo')) label = '假模型（只会复述）'
+  else if (blocks.some((b) => b.startsWith('llm.'))) label = '大脑'
+  $('runhint').textContent = '用：' + label
+}
+
+$('btn-clear').onclick = async () => {
+  try { await api('/api/stop') } catch { /* 没跑也算清 */ }
+  $('out').innerHTML = ''
+  addMsg('sys', '对话已清空。')
+  refreshModelHint()
+}
+
+$('btn-stop').onclick = async () => {
+  try { await api('/api/stop'); $('out').innerHTML = '<span class="dim">已停止。下次运行会按当前画布重建。</span>'; refreshPill() }
+  catch (e) { fail(e.message) }
+}
+
+function refreshPill() {
+  refreshModelHint()
+  const n = Object.keys(state.doc.nodes).length
+  const l = state.doc.links.length
+  $('pill').innerHTML = `节点 <b>${n}</b> · 连线 <b>${l}</b> · 积木 <b>${state.blocks.length}</b>${state.dirty ? ' · <span style="color:#d29922">未保存</span>' : ''}`
+}
+function esc(s) { return String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])) }
+
+// ── 新建积木（接口先行） ──────────────────────────────
+const TYPES = ['text', 'messages', 'json', 'signal', 'usage', 'stream<chunk>', 'image', 'audio']
+const rowsIn = $('rows-in'), rowsOut = $('rows-out')
+
+function portRow(box, side, preset) {
+  const d = document.createElement('div')
+  d.className = 'rowport'
+  d.innerHTML = `<input class="p-name" placeholder="端口名(英文)" value="${esc(preset?.name ?? '')}">
+    <select>${TYPES.map((x) => `<option ${preset?.type === x ? 'selected' : ''}>${typeLabel(x)}｜${x}</option>`).join('')}</select>
+    <input class="p-label" placeholder="显示名" value="${esc(preset?.label ?? '')}">
+    ${side === 'in' ? '<label><input type="checkbox" checked>必填</label>' : '<span></span>'}
+    <button class="tiny danger" title="删掉">×</button>`
+  d.querySelector('button').onclick = () => d.remove()
+  box.appendChild(d)
+}
+
+function collectPorts(box, side) {
+  return [...box.querySelectorAll('.rowport')].map((r) => {
+    const name = r.querySelector('.p-name').value.trim()
+    const label = r.querySelector('.p-label').value.trim()
+    const type = r.querySelector('select').value.split('｜').pop()
+    const p = { name, type }
+    if (label) p.label = label
+    if (side === 'in') p.required = r.querySelector('input[type=checkbox]').checked
+    return p
+  }).filter((p) => p.name)
+}
+
+function openNew() {
+  $('f-id').value = ''; $('f-title').value = ''; $('f-desc').value = ''; $('f-err').textContent = ''
+  rowsIn.innerHTML = ''; rowsOut.innerHTML = ''
+  portRow(rowsIn, 'in', { name: 'trigger', type: 'text' })
+  portRow(rowsOut, 'out', { name: 'result', type: 'text' })
+  $('modal').classList.remove('hidden')
+}
+function closeNew() { $('modal').classList.add('hidden') }
+
+$('btn-new').onclick = openAIModal
+$('btn-cancel').onclick = closeNew
+$('add-in').onclick = () => portRow(rowsIn, 'in')
+$('add-out').onclick = () => portRow(rowsOut, 'out')
+
+$('btn-create').onclick = async () => {
+  const body = {
+    id: $('f-id').value.trim(),
+    title: $('f-title').value.trim(),
+    description: $('f-desc').value.trim(),
+    ports: { in: collectPorts(rowsIn, 'in'), out: collectPorts(rowsOut, 'out') },
+  }
+  try {
+    await api('/api/blocks', body)
+    state.blocks = await api('/api/blocks')
+    state.byId = Object.fromEntries(state.blocks.map((b) => [b.id, b]))
+    renderPalette()
+    closeNew()
+    $('out').innerHTML = `<span class="ok">已创建骨架：blocks/${esc(body.id)}（自测会失败，因为实现还没写）</span>`
+  } catch (e) { $('f-err').textContent = e.message }
+}
+
+// ── 让 AI 写实现（NDJSON 流） ─────────────────────────
+$('btn-ai').onclick = async () => {
+  if (state.sel?.kind !== 'node') return
+  await runImplement(state.doc.nodes[state.sel.id].block, $('ai-note').value.trim())
+}
+
+async function runImplement(id, note) {
+  const out = $('out')
+  out.textContent = ''
+  const line = (s) => { out.textContent += s + '\n'; out.scrollTop = out.scrollHeight }
+  const stateEl = $('ai-state')
+  stateEl.textContent = '进行中…'
+  $('btn-ai').disabled = true
+
+  try {
+    const res = await fetch('/api/ai/implement', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ id, note }),
+    })
+    if (!res.ok) throw new Error('HTTP ' + res.status + '：' + (await res.text()).slice(0, 300))
+
+    const reader = res.body.getReader()
+    const dec = new TextDecoder()
+    let buf = ''
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      buf += dec.decode(value, { stream: true })
+      let i
+      while ((i = buf.indexOf('\n')) >= 0) {
+        const raw = buf.slice(0, i).trim()
+        buf = buf.slice(i + 1)
+        if (!raw) continue
+        let e
+        try { e = JSON.parse(raw) } catch { continue }
+        renderAiEvent(e, line)
+      }
+    }
+    stateEl.textContent = '完成。跑一次校验看看。'
+  } catch (e) {
+    line('✗ ' + e.message)
+    stateEl.textContent = '失败：' + e.message
+  } finally {
+    $('btn-ai').disabled = false
+  }
+}
+
+function renderAiEvent(e, line) {
+  if (e.t === 'evt') {
+    if (e.type === 'start') line('开始（最多 ' + e.rounds + ' 轮）')
+    else if (e.type === 'tool' && e.phase === 'call') line('→ ' + e.name + ' ' + JSON.stringify(e.args).slice(0, 140))
+    else if (e.type === 'tool' && e.phase === 'result') line('  ' + (e.ok ? '✓' : '✗') + ' ' + String(e.preview).slice(0, 200))
+    else if (e.type === 'handover') line('… 撞墙：' + e.reason)
+    else if (e.type === 'answer') line('')
+    return
+  }
+  if (e.t === 'done') line(e.answer || '（没有交账内容）')
+  if (e.t === 'error') line('✗ ' + e.error)
+}
+
+// ── 一句话加功能 ──────────────────────────────────────
+function openAIModal() {
+  $('want').value = ''
+  $('want-err').textContent = ''
+  $('proposal').classList.add('hidden')
+  $('proposal').innerHTML = ''
+  $('aimodal').classList.remove('hidden')
+  $('want').focus()
+}
+function closeAIModal() { $('aimodal').classList.add('hidden') }
+
+$('to-manual').onclick = () => { closeAIModal(); openNew() }
+$('aimodal').addEventListener('pointerdown', (ev) => {
+  if (ev.target === $('aimodal')) closeAIModal()
+})
+
+$('btn-design').onclick = async () => {
+  const want = $('want').value.trim()
+  if (!want) { $('want-err').textContent = '先说一句'; return }
+  $('want-err').textContent = ''
+  $('proposal').classList.add('hidden')
+  $('btn-design').disabled = true
+  $('btn-design').textContent = '判断中…'
+  try {
+    const r = await api('/api/ai/design', { want })
+    renderProposal(r)
+  } catch (e) {
+    $('want-err').textContent = e.message
+  } finally {
+    $('btn-design').disabled = false
+    $('btn-design').textContent = '让 AI 判断'
+  }
+}
+
+function renderProposal(p) {
+  const box = $('proposal')
+  box.classList.remove('hidden')
+  const typeOf = (list) => (list?.length ? list.map((x) => esc(x.label || x.name) + '·' + esc(typeLabel(x.type))).join('，') : '无')
+
+  if (p.action === 'reuse') {
+    const hit = state.byId[p.block]
+    box.innerHTML = `<div class="prop" style="border-left-color:var(--accent)">
+      <b>不用新积木</b>
+      <div class="pv">${esc(p.reason)}</div>
+      <div class="pv">用这块：<b>${esc(hit?.title ?? p.block)}</b></div>
+      <div class="foot"><button id="btn-ok">知道了</button></div></div>`
+    $('btn-ok').onclick = closeAIModal
+    return
+  }
+
+  const m = p.manifest
+  box.innerHTML = `<div class="prop">
+    <b>新积木：${esc(m.title)}</b>
+    <div class="pv">${esc(p.reason)}</div>
+    <div class="pv">收：${typeOf(m.ports?.in)}</div>
+    <div class="pv">出：${typeOf(m.ports?.out)}</div>
+    <div class="pv">${esc(m.brief || '')}</div>
+    <div class="foot"><button id="btn-again">重说</button><button id="btn-go" class="primary">创建并让它写</button></div></div>`
+
+  $('btn-again').onclick = () => { box.classList.add('hidden'); $('want').focus() }
+  $('btn-go').onclick = () => createAndWrite(m)
+}
+
+async function createAndWrite(manifest) {
+  const btn = $('btn-go')
+  btn.disabled = true
+  btn.textContent = '创建中…'
+  try {
+    await api('/api/blocks', manifest)
+    state.blocks = await api('/api/blocks')
+    state.byId = Object.fromEntries(state.blocks.map((b) => [b.id, b]))
+    renderPalette()
+    closeAIModal()
+    await runImplement(manifest.id, '这是刚按用户需求生成的骨架，请按 manifest 写实现。')
+  } catch (e) {
+    $('want-err').textContent = e.message
+    btn.disabled = false
+    btn.textContent = '创建并让它写'
+  }
+}
+
+$('ni-close').onclick = () => { $('nodeinfo').classList.add('hidden'); select(null) }
+
+// ── 看这轮发了什么 ────────────────────────────────────
+$('asm-close').onclick = () => $('asmmodal').classList.add('hidden')
+
+$('btn-asm').onclick = async () => {
+  const body = $('asm-body')
+  body.textContent = '…'
+  $('asmmodal').classList.remove('hidden')
+  try {
+    const a = await api('/api/last-assembly')
+    if (a.empty) { body.textContent = '还没跑过。先说一句话。'; return }
+
+    const cut = (s, n) => {
+      const x = String(s ?? '')
+      return x.length > n ? x.slice(0, n) + `…（共 ${x.length} 字）` : x
+    }
+    const rows = []
+    rows.push('① 人格        ' + (a.tokens?.persona ?? 0) + ' tok')
+    rows.push(cut(a.persona, 200) || '（空）')
+    rows.push('')
+    rows.push('② 说明书      ' + (a.tokens?.manual ?? 0) + ' tok')
+    rows.push(cut(a.manual, 240) || '（空）')
+    rows.push('')
+    rows.push('③ 板块索引    ' + (a.tokens?.index ?? 0) + ' tok｜' + (a.index?.length ?? 0) + ' 条')
+    rows.push((a.index ?? []).map((x) => '- ' + x.id + '｜' + (x.title ?? '') + '｜' + (x.state ?? '')).join('\n') || '（空）')
+    rows.push('')
+    rows.push('④ 历史        ' + (a.tokens?.history ?? 0) + ' tok｜' + (a.history?.length ?? 0) + ' 条')
+    for (const m of (a.history ?? []).slice(-4)) rows.push('  ' + m.role + '：' + cut(m.content, 120))
+    rows.push('')
+    rows.push('⑤ 记忆资料    ' + (a.tokens?.material ?? 0) + ' tok')
+    rows.push(cut(a.material, 800) || '（这一轮没取到）')
+    rows.push('')
+    rows.push('⑥ 本轮输入    ' + (a.tokens?.input ?? 0) + ' tok')
+    rows.push(cut(a.input, 300))
+    rows.push('')
+    rows.push('合计 ' + (a.tokens?.total ?? 0) + ' tok｜实际发出去 ' + (a.messages?.length ?? 0) + ' 条消息')
+
+    // 缓存命中（真模型才有的字段；假模型没有就直说）
+    try {
+      const u = await api('/api/last-usage')
+      if (u && (u.prompt_cache_hit_tokens || u.prompt_cache_miss_tokens)) {
+        const hit = u.prompt_cache_hit_tokens || 0
+        const miss = u.prompt_cache_miss_tokens || 0
+        const den = hit + miss
+        rows.push('缓存命中 ' + hit + '/' + den + '（' + (den ? Math.round(hit / den * 100) : 0) + '%）')
+      } else {
+        rows.push('缓存命中 —（假模型不返回 usage；换真模型后这里才有数）')
+      }
+    } catch { /* 忽略 */ }
+
+    body.textContent = rows.join('\n')
+  } catch (e) {
+    body.textContent = '✗ ' + e.message
+  }
+}
+
+// ── 启动 ─────────────────────────────────────────────
+async function boot() {
+  try {
+    const [blocks, doc] = await Promise.all([api('/api/blocks'), api('/api/assembly')])
+    state.blocks = blocks
+    state.byId = Object.fromEntries(blocks.map((b) => [b.id, b]))
+    state.doc = doc
+    if (!state.doc.view) state.doc.view = { x: 40, y: 40, k: 1 }
+    state.doc.nodes ??= {}
+    state.doc.links ??= []
+    // 兼容旧形状（nodes: { alias: 'block.id' }）并保证每个节点有坐标
+    let k = 0
+    for (const [alias, n] of Object.entries(state.doc.nodes)) {
+      if (typeof n === 'string') state.doc.nodes[alias] = { block: n, at: [60 + (k++) * 200, 160] }
+      else if (!Array.isArray(n.at)) n.at = [60 + (k++) * 200, 160]
+    }
+    const q = new URLSearchParams(location.search)
+    if (q.get('full') === '1') state.simple = false
+    document.body.classList.toggle('simple', state.simple)
+    document.body.classList.toggle('view', !state.editing)
+    $('btn-view').textContent = state.simple ? '看全部' : '只看主线'
+    renderPalette()
+    render()
+    fitView()
+    if (Object.values(state.doc.nodes).some((n) => n.block === 'llm.echo')) {
+      addMsg('sys', '现在是「假模型（测试用）」，它只会把你的话复述一遍。想真的对话，换成「大脑（真模型）」——要配 key。')
+    } else {
+      addMsg('sys', '直接说话就行。左边是零件架，上面「＋ 新积木」可以说一句要加什么功能。')
+    }
+    addMsg('sys', '方框＝一步，箭头＝数据往哪走。想看懂内部怎么接的，点上面的「看全部」。')
+  } catch (e) {
+    document.body.innerHTML = '<pre style="color:#f85149;padding:20px">画布加载失败：' + esc(e.message) + '\n\n先启动服务器：node src/serve.js</pre>'
+  }
+}
+boot()
+</script>
+</body>
+</html>

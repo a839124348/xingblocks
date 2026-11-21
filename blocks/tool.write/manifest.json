@@ -1,0 +1,54 @@
+{
+  "id": "tool.write",
+  "version": "0.1.0",
+  "title": "写文件",
+  "role": "工具",
+  "description": "在项目里写一个文本文件，目录不存在会自动创建，已有文件会被覆盖。只能写 root 目录内的路径。",
+  "ports": {
+    "in": [],
+    "out": [],
+    "err": [
+      {
+        "name": "error",
+        "type": "error",
+        "label": "错误"
+      }
+    ]
+  },
+  "capabilities": [
+    "tool",
+    "fs",
+    "write"
+  ],
+  "selftest": "selftest.js",
+  "builtin_source": {
+    "type": "none"
+  },
+  "deps": {
+    "config": [
+      "root"
+    ]
+  },
+  "tools": [
+    {
+      "name": "write_file",
+      "description": "写一个文本文件（会覆盖已有文件）",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "content"
+        ]
+      },
+      "label": "写文件"
+    }
+  ]
+}

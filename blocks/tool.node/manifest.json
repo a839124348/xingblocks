@@ -1,0 +1,51 @@
+{
+  "id": "tool.node",
+  "version": "0.1.0",
+  "title": "跑脚本",
+  "role": "工具",
+  "description": "用 node 跑一个项目里的脚本并拿回输出（stdout/stderr/退出码），默认 30 秒超时。不经过 shell，所以不能执行 rm、curl、powershell 这类命令。",
+  "ports": {
+    "in": [],
+    "out": [],
+    "err": [
+      {
+        "name": "error",
+        "type": "error",
+        "label": "错误"
+      }
+    ]
+  },
+  "capabilities": [
+    "tool",
+    "node",
+    "run",
+    "selftest"
+  ],
+  "selftest": "selftest.js",
+  "builtin_source": {
+    "type": "none"
+  },
+  "deps": {
+    "config": [
+      "root"
+    ]
+  },
+  "tools": [
+    {
+      "name": "run_node",
+      "description": "用 node 跑一个脚本，拿回 stdout/stderr/退出码",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "script": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "script"
+        ]
+      },
+      "label": "跑脚本"
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+{
+  "version": "0.2",
+  "nodes": {
+    "i": {
+      "block": "introspector",
+      "at": [
+        60,
+        80
+      ]
+    },
+    "mem": {
+      "block": "memory.long",
+      "at": [
+        60,
+        340
+      ],
+      "config": {
+        "backend": "local",
+        "topK": 3,
+        "maxChars": 1200
+      }
+    },
+    "c": {
+      "block": "context.assemble",
+      "at": [
+        360,
+        150
+      ],
+      "config": {
+        "system_prompt": "你是星枢拼出来的 AI。先给结论，再给理由。",
+        "index": []
+      }
+    },
+    "l": {
+      "block": "llm.echo",
+      "at": [
+        630,
+        150
+      ]
+    },
+    "u": {
+      "block": "ui.console",
+      "at": [
+        890,
+        150
+      ]
+    },
+    "t": {
+      "block": "trigger.cli",
+      "at": [
+        60,
+        430
+      ]
+    }
+  },
+  "links": [
+    {
+      "from": "t.input",
+      "to": "c.trigger"
+    },
+    {
+      "from": "mem.recall",
+      "to": "c.memory",
+      "pull": true
+    },
+    {
+      "from": "i.manual",
+      "to": "c.manual"
+    },
+    {
+      "from": "c.messages",
+      "to": "l.messages"
+    },
+    {
+      "from": "l.chunk",
+      "to": "u.display"
+    },
+    {
+      "from": "l.answer",
+      "to": "mem.answer",
+      "deferred": true
+    }
+  ],
+  "view": {
+    "x": 20,
+    "y": 20,
+    "k": 0.95
+  }
+}

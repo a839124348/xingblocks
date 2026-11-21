@@ -1,0 +1,59 @@
+{
+  "id": "memory.long",
+  "version": "0.1.0",
+  "title": "长期记忆",
+  "role": "处理",
+  "brief": "想起来，也记下来",
+  "description": "记忆库。拼装在组装时会主动来取资料（export recall）；「回答」到了，它把这一轮写回库。三种后端：local（memory/mem.jsonl）、hexing（开源核星 core，同进程）、core（私有星核引擎 HTTP）。",
+  "ports": {
+    "in": [
+      {
+        "name": "answer",
+        "type": "text",
+        "label": "回答",
+        "required": true,
+        "ephemeral": true
+      }
+    ],
+    "out": [
+      {
+        "name": "saved",
+        "type": "json",
+        "label": "已存"
+      }
+    ],
+    "err": [
+      {
+        "name": "error",
+        "type": "error",
+        "label": "错误"
+      }
+    ]
+  },
+  "capabilities": [
+    "memory",
+    "recall",
+    "save",
+    "pull"
+  ],
+  "selftest": "selftest.js",
+  "builtin_source": {
+    "type": "none"
+  },
+  "deps": {
+    "config": [
+      "backend",
+      "store",
+      "root",
+      "topK",
+      "maxChars",
+      "hexingCore",
+      "hexingData",
+      "sessionId",
+      "coreUrl",
+      "coreSource",
+      "corePassword",
+      "writeBlock"
+    ]
+  }
+}

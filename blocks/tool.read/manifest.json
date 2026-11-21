@@ -1,0 +1,50 @@
+{
+  "id": "tool.read",
+  "version": "0.1.0",
+  "title": "读文件",
+  "role": "工具",
+  "description": "读取项目里的一个文本文件。超过 20000 字符会截断并标注。只能读 root 目录内的文件。",
+  "ports": {
+    "in": [],
+    "out": [],
+    "err": [
+      {
+        "name": "error",
+        "type": "error",
+        "label": "错误"
+      }
+    ]
+  },
+  "capabilities": [
+    "tool",
+    "fs",
+    "read"
+  ],
+  "selftest": "selftest.js",
+  "builtin_source": {
+    "type": "none"
+  },
+  "deps": {
+    "config": [
+      "root"
+    ]
+  },
+  "tools": [
+    {
+      "name": "read_file",
+      "description": "读一个文本文件，返回内容",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ]
+      },
+      "label": "读文件"
+    }
+  ]
+}

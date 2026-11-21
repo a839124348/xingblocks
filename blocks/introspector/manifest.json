@@ -1,0 +1,37 @@
+{
+  "id": "introspector",
+  "version": "0.1.0",
+  "title": "说明书",
+  "description": "启动时写一份说明书告诉 AI：你由哪些积木拼成、它们怎么连的、怎么给自己加新积木。拔掉它系统照跑，只是 AI 不知道自己是谁。",
+  "ports": {
+    "in": [],
+    "out": [
+      {
+        "name": "manual",
+        "type": "text",
+        "label": "说明书"
+      }
+    ],
+    "err": [
+      {
+        "name": "error",
+        "type": "error",
+        "label": "错误"
+      }
+    ]
+  },
+  "capabilities": [
+    "introspection",
+    "manual",
+    "self-knowledge"
+  ],
+  "selftest": "selftest.js",
+  "builtin_source": {
+    "type": "self"
+  },
+  "deps": {
+    "config": []
+  },
+  "role": "说明",
+  "brief": "让 AI 知道自己是什么"
+}

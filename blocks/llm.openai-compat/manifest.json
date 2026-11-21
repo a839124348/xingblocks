@@ -1,0 +1,59 @@
+{
+  "id": "llm.openai-compat",
+  "version": "0.1.0",
+  "title": "大脑（真模型）",
+  "role": "处理",
+  "description": "接任何 OpenAI 兼容接口（DeepSeek、Kimi、本地 Ollama 都行）。要配 key：环境变量或 key 文件。它只负责把对话变成回答，不碰工具。",
+  "ports": {
+    "in": [
+      {
+        "name": "messages",
+        "type": "messages",
+        "required": true
+      }
+    ],
+    "out": [
+      {
+        "name": "chunk",
+        "type": "stream<chunk>",
+        "label": "回答流",
+        "sub": {
+          "delta": "text",
+          "usage": "usage"
+        }
+      },
+      {
+        "name": "answer",
+        "type": "text",
+        "label": "完整回答"
+      }
+    ],
+    "err": [
+      {
+        "name": "error",
+        "type": "error",
+        "label": "错误"
+      }
+    ]
+  },
+  "capabilities": [
+    "llm",
+    "openai-compatible",
+    "streaming"
+  ],
+  "selftest": "selftest.js",
+  "builtin_source": {
+    "type": "none"
+  },
+  "deps": {
+    "config": [
+      "baseURL",
+      "model",
+      "apiKeyEnv",
+      "keyFile",
+      "temperature",
+      "maxTokens"
+    ]
+  },
+  "brief": "接真模型，要配 key"
+}

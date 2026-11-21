@@ -1,0 +1,54 @@
+{
+  "id": "context.assemble",
+  "version": "0.1.0",
+  "title": "拼装式上下文",
+  "description": "把本轮输入拼装成标准 messages：人格/自知/索引三段 system + 只追加的历史 + 资料 + 输入。资料由它主动向记忆取（pull）。换掉它 = 换一整套上下文模型。",
+  "ports": {
+    "in": [
+      {
+        "name": "trigger",
+        "type": "text",
+        "required": true,
+        "label": "本轮"
+      },
+      {
+        "name": "manual",
+        "type": "text",
+        "required": false,
+        "label": "参考资料"
+      }
+    ],
+    "out": [
+      {
+        "name": "messages",
+        "type": "messages",
+        "label": "对话"
+      }
+    ],
+    "err": [
+      {
+        "name": "error",
+        "type": "error",
+        "label": "错误"
+      }
+    ]
+  },
+  "capabilities": [
+    "context",
+    "messages",
+    "six-slots",
+    "cache-shape"
+  ],
+  "selftest": "selftest.js",
+  "builtin_source": {
+    "type": "none"
+  },
+  "deps": {
+    "config": [
+      "system_prompt",
+      "index"
+    ]
+  },
+  "role": "处理",
+  "brief": "每轮重新拼一次上下文"
+}

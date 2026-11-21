@@ -1,0 +1,158 @@
+{
+  "id": "canvas.ops",
+  "version": "0.1.0",
+  "title": "画布操作",
+  "role": "工具",
+  "description": "给 AI 用的画布工具：看画布、加节点、删节点、连线、断线、改节点配置、校验。不是给人拖的积木。",
+  "ports": {
+    "in": [],
+    "out": [],
+    "err": [
+      {
+        "name": "error",
+        "type": "error",
+        "label": "错误"
+      }
+    ]
+  },
+  "capabilities": [
+    "tool",
+    "canvas",
+    "agent"
+  ],
+  "selftest": "selftest.js",
+  "builtin_source": {
+    "type": "none"
+  },
+  "deps": {
+    "config": [
+      "canvasPath",
+      "blocksDir"
+    ]
+  },
+  "tools": [
+    {
+      "op": "describe",
+      "name": "canvas_describe",
+      "description": "看当前画布的节点和连线",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "label": "看画布"
+    },
+    {
+      "op": "add_node",
+      "name": "canvas_add_node",
+      "description": "加一个节点",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "block": {
+            "type": "string"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "block"
+        ]
+      },
+      "label": "加节点"
+    },
+    {
+      "op": "remove_node",
+      "name": "canvas_remove_node",
+      "description": "删一个节点（连带删掉它的连线）",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "alias": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "alias"
+        ]
+      },
+      "label": "删节点"
+    },
+    {
+      "op": "connect",
+      "name": "canvas_connect",
+      "description": "连一条线：from=\"别名.输出端口\"，to=\"别名.输入端口\"",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ]
+      },
+      "label": "连线"
+    },
+    {
+      "op": "disconnect",
+      "name": "canvas_disconnect",
+      "description": "断开一条线",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ]
+      },
+      "label": "断线"
+    },
+    {
+      "op": "set_config",
+      "name": "canvas_set_config",
+      "description": "改节点的配置（合并进已有配置）",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "alias": {
+            "type": "string"
+          },
+          "config": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "alias",
+          "config"
+        ]
+      },
+      "label": "改配置"
+    },
+    {
+      "op": "check",
+      "name": "canvas_check",
+      "description": "整份校验（类型闭合 / 环）",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "label": "校验"
+    }
+  ]
+}

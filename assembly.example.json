@@ -1,0 +1,23 @@
+{
+  "version": "0.1",
+  "nodes": {
+    "t": "trigger.cli",
+    "i": "introspector",
+    "c": "context.assemble",
+    "l": "llm.echo",
+    "u": "ui.console"
+  },
+  "links": [
+    { "from": "t.input", "to": "c.trigger" },
+    { "from": "i.manual", "to": "c.manual" },
+    { "from": "c.messages", "to": "l.messages" },
+    { "from": "l.chunk", "to": "u.display" }
+  ],
+  "config": {
+    "c": {
+      "system_prompt": "你是星枢拼出来的 AI。先给结论，再给理由。",
+      "index": []
+    }
+  },
+  "dead_letter": true
+}

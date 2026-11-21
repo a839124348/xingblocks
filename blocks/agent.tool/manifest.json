@@ -1,0 +1,62 @@
+{
+  "id": "agent.tool",
+  "version": "0.1.0",
+  "title": "会动手的助手",
+  "role": "处理",
+  "description": "给模型装上工具，它自己判断要不要读文件、写文件、跑脚本，循环到得出结论为止。有两道保险：连续拿到一样的结果就停（不空转到轮次上限），任何异常停止都强制交账，绝不返回占位符。",
+  "ports": {
+    "in": [
+      {
+        "name": "messages",
+        "type": "messages",
+        "required": true
+      }
+    ],
+    "out": [
+      {
+        "name": "chunk",
+        "type": "stream<chunk>",
+        "label": "回答流",
+        "sub": {
+          "delta": "text",
+          "usage": "usage"
+        }
+      },
+      {
+        "name": "answer",
+        "type": "text",
+        "label": "完整回答"
+      }
+    ],
+    "err": [
+      {
+        "name": "error",
+        "type": "error",
+        "label": "错误"
+      }
+    ]
+  },
+  "capabilities": [
+    "agent",
+    "tool-loop",
+    "tools",
+    "stall-detection"
+  ],
+  "selftest": "selftest.js",
+  "builtin_source": {
+    "type": "none"
+  },
+  "deps": {
+    "config": [
+      "baseURL",
+      "model",
+      "apiKeyEnv",
+      "keyFile",
+      "tools",
+      "maxRounds",
+      "stallLimit",
+      "root"
+    ]
+  },
+  "brief": "会读、会写、会跑测试"
+}

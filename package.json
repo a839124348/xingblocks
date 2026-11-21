@@ -1,0 +1,19 @@
+{
+  "name": "xingblocks",
+  "version": "0.1.0",
+  "private": true,
+  "description": "星枢：无核心的积木运行时 + 分区上下文 + 记忆核心",
+  "type": "module",
+  "engines": {
+    "node": ">=22.15"
+  },
+  "scripts": {
+    "test": "node --test test/assembler.test.js test/runtime.test.js test/assembly.test.js test/scaffold.test.js test/memory.test.js test/hexing.test.js test/history-policy.test.js test/hexing-index.test.js",
+    "validate": "node src/cli.js validate",
+    "selftest": "node src/cli.js selftest",
+    "start": "node src/cli.js run",
+    "canvas": "node src/serve.js",
+    "app": "node src/app.js"
+  },
+  "license": "PolyForm-Noncommercial-1.0.0"
+}

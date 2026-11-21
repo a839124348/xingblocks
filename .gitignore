@@ -1,0 +1,20 @@
+node_modules/
+_out*.txt
+_in.txt
+*.log
+.DS_Store
+
+# 画布的工作文档（每个用户自己的装配，不入库；首次打开会从 assembly.example.json 生成）
+assembly.canvas.json
+_canvas.png
+_dom.html
+_dom.err
+.app-profile/
+memory/
+assembly.canvas.before-memory.json
+
+data/
+_*.png
+_*.html
+_*.log
+_*.err

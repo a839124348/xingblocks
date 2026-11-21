@@ -1,0 +1,40 @@
+{
+  "id": "ui.console",
+  "version": "0.1.0",
+  "title": "屏幕",
+  "description": "把回答一个字一个字显示出来。想换成网页、聊天窗口或语音，也只需要换这一块。",
+  "ports": {
+    "in": [
+      {
+        "name": "display",
+        "type": "stream<chunk>",
+        "required": true,
+        "label": "回答"
+      }
+    ],
+    "out": [],
+    "err": [
+      {
+        "name": "error",
+        "type": "error",
+        "label": "错误"
+      }
+    ]
+  },
+  "capabilities": [
+    "ui",
+    "console",
+    "streaming"
+  ],
+  "selftest": "selftest.js",
+  "builtin_source": {
+    "type": "none"
+  },
+  "deps": {
+    "config": [
+      "write"
+    ]
+  },
+  "role": "出口",
+  "brief": "把回答显示出来"
+}
