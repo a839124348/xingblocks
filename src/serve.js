@@ -14,6 +14,7 @@ import { normalize, toCanvasDoc, order, idleNodes, layeredLayout } from './assem
 import { createBlockScaffold, validateSpec } from './scaffold.js'
 import { chat } from './openai.js'
 import { describeCanvas } from './canvas-ops.js'
+import { memoryOverview, memoryChain, memorySearch, memoryHeart, memoryRaw } from './memory.js'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const BLOCKS = path.join(ROOT, 'blocks')
@@ -437,6 +438,30 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && p === '/api/last-assembly') {
       const snap = rt?.state?.shared?.get('last.assembly') ?? null
       return send(res, 200, snap ?? { empty: true })
+    }
+
+    // ── 记忆总览（只读开源核星的数据目录）──────────────
+    if (req.method === 'GET' && p.startsWith('/api/memory/')) {
+      try {
+        if (p === '/api/memory/overview') return send(res, 200, memoryOverview({}))
+        if (p === '/api/memory/chain') return send(res, 200, memoryChain({}, url.searchParams.get('name') || ''))
+        if (p === '/api/memory/search') {
+          return send(res, 200, await memorySearch({}, url.searchParams.get('q') || '', {
+            limit: url.searchParams.get('limit') || 10,
+          }))
+        }
+        if (p === '/api/memory/heart') return send(res, 200, memoryHeart({}, { date: url.searchParams.get('date') || '' }))
+        if (p === '/api/memory/raw') {
+          return send(res, 200, memoryRaw({}, {
+            t: url.searchParams.get('t') || '',
+            q: url.searchParams.get('q') || '',
+          }))
+        }
+      } catch (e) {
+        // 内核不在、数据目录没建：给页面一句能看懂的话，不抛 500
+        return send(res, 200, { ok: false, error: e.message })
+      }
+      return send(res, 404, { ok: false, error: '没有这个记忆接口: ' + p })
     }
 
     if (req.method === 'POST' && p === '/api/ai/design') {

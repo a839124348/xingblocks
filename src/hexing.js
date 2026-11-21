@@ -14,11 +14,11 @@ const require = createRequire(import.meta.url)
 
 let cache = { key: '', store: null, search: null }
 
-function coreDir(cfg = {}) {
+export function coreDir(cfg = {}) {
   return path.resolve(process.env.HEXING_CORE || cfg.hexingCore || path.join(ROOT, '..', 'AI-SF-14-开源记忆系统-MVP', 'src'))
 }
 
-function dataRoot(cfg = {}) {
+export function dataRoot(cfg = {}) {
   return path.resolve(process.env.HEXING_DATA || cfg.hexingData || path.join(ROOT, 'data', 'hexing'))
 }
 
@@ -45,7 +45,7 @@ function stamp(d = new Date()) {
 }
 
 /** 汉字二元组，用于没有向量服务时的兜底 */
-function grams(s) {
+export function grams(s) {
   const clean = String(s).toLowerCase().replace(/[\s\p{P}\p{S}]+/gu, '')
   const set = new Set()
   if (clean.length === 1) set.add(clean)

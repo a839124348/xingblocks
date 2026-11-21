@@ -8,7 +8,7 @@
     "node": ">=22.15"
   },
   "scripts": {
-    "test": "node --test test/assembler.test.js test/runtime.test.js test/assembly.test.js test/scaffold.test.js test/memory.test.js test/hexing.test.js test/history-policy.test.js test/hexing-index.test.js",
+    "test": "node --test test/assembler.test.js test/runtime.test.js test/assembly.test.js test/scaffold.test.js test/memory.test.js test/hexing.test.js test/history-policy.test.js test/hexing-index.test.js test/memory-view.test.js",
     "validate": "node src/cli.js validate",
     "selftest": "node src/cli.js selftest",
     "start": "node src/cli.js run",

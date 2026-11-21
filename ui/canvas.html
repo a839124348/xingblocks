@@ -171,6 +171,62 @@
   #inputrow { display: flex; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--line); }
   #runinput { flex: 1; background: #0d1117; color: var(--text); border: 1px solid var(--line);
               border-radius: 8px; padding: 7px 10px; font-size: 12.5px; }
+
+  /* 记忆总览（盖在画布上的一层，不改画布布局） */
+  #memview { position: fixed; inset: 0; z-index: 40; background: var(--bg);
+             display: grid; grid-template-rows: 44px auto 1fr; }
+  #memview.hidden { display: none; }
+  .mem-top { display: flex; align-items: center; gap: 10px; padding: 0 12px;
+             background: var(--panel); border-bottom: 1px solid var(--line); }
+  .mem-top .brand { font-weight: 600; letter-spacing: .5px; }
+  .mem-top .brand span { color: var(--dim); font-weight: 400; font-size: 12px; }
+  .mem-top .seg { margin-left: 6px; }
+  .mem-top .right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+  #mem-stats { display: flex; gap: 10px; padding: 12px; overflow: auto; }
+  .stat { min-width: 116px; background: var(--panel); border: 1px solid var(--line);
+          border-radius: 8px; padding: 8px 12px; }
+  .stat b { display: block; font-size: 19px; line-height: 1.35; font-weight: 600; }
+  .stat span { color: var(--dim); font-size: 11px; }
+  .stat small { display: block; color: #6e7681; font-size: 10px; margin-top: 2px; }
+  .mem-body { display: grid; grid-template-columns: 280px 1fr; min-height: 0; border-top: 1px solid var(--line); }
+  #mem-list { overflow: auto; border-right: 1px solid var(--line); background: var(--panel); padding: 8px; }
+  #mem-detail { overflow: auto; padding: 14px 16px; }
+  .mem-item { border: 1px solid var(--line); border-radius: 7px; padding: 7px 9px; margin-bottom: 6px;
+              cursor: pointer; background: #0d1117; }
+  .mem-item:hover { border-color: var(--accent); }
+  .mem-item.sel { border-color: var(--accent); background: #132033; }
+  .mem-item b { font-size: 12.5px; display: block; }
+  .mem-item small { color: var(--dim); font-size: 10.5px; display: block; margin-top: 2px; }
+  .badge { display: inline-block; font-size: 10px; padding: 0 6px; border-radius: 9px;
+           border: 1px solid var(--line); color: var(--dim); margin-left: 4px; }
+  .badge.warn { color: var(--warn); border-color: #5a4a1f; }
+  .badge.ok { color: var(--ok); border-color: #244a2e; }
+  .mem-h { display: flex; align-items: baseline; gap: 10px; margin: 0 0 4px; font-size: 17px; }
+  .mem-sub { color: var(--dim); font-size: 11.5px; margin-bottom: 12px; }
+  .mem-header { border-left: 3px solid var(--accent); background: var(--panel); padding: 10px 12px;
+                border-radius: 0 8px 8px 0; margin-bottom: 14px; white-space: pre-wrap;
+                line-height: 1.65; font-size: 12.5px; }
+  .mem-empty { color: var(--dim); font-size: 12px; line-height: 1.8;
+               border: 1px dashed var(--line); border-radius: 8px; padding: 14px; }
+  .node-row { display: grid; grid-template-columns: 122px 1fr auto; gap: 10px; padding: 7px 0;
+              border-bottom: 1px solid #21262d; font-size: 12px; line-height: 1.6; }
+  .node-row .t { color: var(--dim); font-size: 11px; white-space: nowrap; }
+  .node-row .who { color: #6e7681; }
+  .node-row.sup { opacity: .42; }
+  .node-row.sup .txt { text-decoration: line-through; }
+  .mem-search { display: flex; gap: 6px; margin-bottom: 10px; }
+  .mem-search input { flex: 1; background: #0d1117; color: var(--text); border: 1px solid var(--line);
+                      border-radius: 8px; padding: 7px 10px; font-size: 12.5px; }
+  .hit { border-bottom: 1px solid #21262d; padding: 9px 0; }
+  .hit .meta { color: var(--dim); font-size: 10.5px; margin-bottom: 3px; }
+  .hit .txt { font-size: 12.5px; line-height: 1.65; white-space: pre-wrap; word-break: break-word; }
+  .hit .score { color: #6e7681; font-size: 10px; float: right; }
+  .rawcard { border: 1px solid #2f81f7; background: #0f2233; border-radius: 8px;
+             padding: 10px 12px; margin-bottom: 14px; }
+  .rawcard b { font-size: 12px; }
+  .rawcard .rawrow { font-size: 12px; line-height: 1.65; margin-top: 6px; white-space: pre-wrap;
+                    max-height: 200px; overflow: auto; padding-right: 6px; }
+  .rawcard .close { float: right; }
 </style>
 </head>
 <body>
@@ -178,6 +234,7 @@
   <header>
     <div class="brand">星枢 <span>装配图</span></div>
     <button id="btn-ai-new" class="primary">＋ 加功能</button>
+    <button id="btn-memory">记忆总览</button>
     <button id="btn-view">看全部</button>
     <button id="btn-edit">自己改</button>
     <button id="btn-save" style="display:none">保存</button>
@@ -264,6 +321,27 @@
       </div>
     </aside>
   </main>
+</div>
+
+<div id="memview" class="hidden">
+  <div class="mem-top">
+    <div class="brand">记忆 <span>开源核星 · 本地数据</span></div>
+    <div class="seg">
+      <button class="segbtn on" data-memtab="chains">链网</button>
+      <button class="segbtn" data-memtab="search">检索</button>
+      <button class="segbtn" data-memtab="heart">心路</button>
+    </div>
+    <div class="right">
+      <span id="mem-hint" style="color:var(--dim);font-size:11px"></span>
+      <button id="mem-refresh" class="tiny">刷新</button>
+      <button id="mem-close">返回画布</button>
+    </div>
+  </div>
+  <div id="mem-stats" class="mem-stats"></div>
+  <div class="mem-body">
+    <aside id="mem-list"></aside>
+    <section id="mem-detail"></section>
+  </div>
 </div>
 
 <div id="modal" class="hidden">
@@ -1551,6 +1629,278 @@ $('btn-asm').onclick = async () => {
   } catch (e) {
     body.textContent = '✗ ' + e.message
   }
+}
+
+// ── 记忆总览 ─────────────────────────────────────────
+// 只读开源核星的数据：总览、链、检索、日记。
+// 不在这里写记忆——写回还是 memory.long 的事。
+
+const mem = {
+  tab: 'chains', data: null, loading: false,
+  chain: '', chainData: null, raw: null,
+  search: null, date: '', heartData: null,
+}
+
+$('btn-memory').onclick = () => { $('memview').classList.remove('hidden'); loadMemory() }
+$('mem-close').onclick = () => $('memview').classList.add('hidden')
+$('mem-refresh').onclick = () => loadMemory(true)
+for (const b of document.querySelectorAll('[data-memtab]')) b.onclick = () => setMemTab(b.dataset.memtab)
+document.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape' && !$('memview').classList.contains('hidden')) $('memview').classList.add('hidden')
+})
+
+function sortedChains() {
+  return (mem.data?.chains ?? []).slice().sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)))
+}
+
+function memCard(value, label, sub) {
+  return `<div class="stat"><b>${esc(value)}</b><span>${esc(label)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</div>`
+}
+
+function renderMemStats(d) {
+  const todo = d.chains.filter((c) => c.needHeader || c.needRefresh).length
+  const idx = d.index.indexed ? d.index.indexed + ' 条' : '未建'
+  const heart = d.heart.enabled ? d.heart.today.count + ' 条' : '未开启'
+  $('mem-stats').innerHTML = [
+    memCard(d.store.days, '陪伴天数', d.store.firstDay ? '从 ' + d.store.firstDay : '还没有记录'),
+    memCard(d.store.records, '原文条数', d.store.lastDay ? '最后 ' + d.store.lastDay : ''),
+    memCard(d.chains.length, '链', todo ? todo + ' 条待补链头' : '链头齐全'),
+    memCard(d.draft.pending, '待提炼', d.refine.lastRunAt ? '上次 ' + String(d.refine.lastRunAt).slice(0, 16).replace('T', ' ') : '还没跑过'),
+    memCard(idx, '向量索引', d.index.model || '没有向量服务时用二元组'),
+    memCard(heart, '今天的心路', d.heart.enabled ? '开着' : '默认关'),
+  ].join('')
+}
+
+function renderMemList() {
+  const d = mem.data
+  if (!d) return
+
+  if (mem.tab === 'chains') {
+    const list = sortedChains()
+    if (!list.length) {
+      $('mem-list').innerHTML = '<div class="mem-empty">还没有链。<br>星枢写回现在只存原文；等「提炼」积木接上，链才会长出来。</div>'
+      return
+    }
+    $('mem-list').innerHTML = '<div style="color:var(--dim);font-size:11px;padding:2px 2px 8px">按最近更新排</div>' +
+      list.map((c) => {
+        const badge = c.needHeader ? '<span class="badge warn">待写头</span>'
+          : c.needRefresh ? '<span class="badge warn">待刷新</span>'
+          : c.header ? '<span class="badge ok">有头</span>' : ''
+        return `<div class="mem-item ${mem.chain === c.name ? 'sel' : ''}" data-chain="${esc(c.name)}">
+          <b>${esc(c.name)}${badge}</b>
+          <small>${esc(c.parent || '')} · ${c.nodes} 节 · ${esc(String(c.updatedAt || '').slice(0, 10))}</small>
+        </div>`
+      }).join('')
+    for (const el of $('mem-list').querySelectorAll('[data-chain]')) el.onclick = () => openChain(el.dataset.chain)
+    return
+  }
+
+  if (mem.tab === 'search') {
+    $('mem-list').innerHTML = '<div class="mem-empty">检索是「有没有提过」；<br>想按事情经过看，点「链网」进链里翻。</div>'
+    return
+  }
+
+  const h = mem.data.heart
+  if (!h.days?.length) {
+    $('mem-list').innerHTML = `<div class="mem-empty">还没有心路记录。${h.enabled ? '' : '<br>日记默认关，开了才会写。'}</div>`
+    return
+  }
+  $('mem-list').innerHTML = '<div style="color:var(--dim);font-size:11px;padding:2px 2px 8px">有内容的日期</div>' +
+    h.days.map((x) => `<div class="mem-item ${mem.date === x.date ? 'sel' : ''}" data-memdate="${esc(x.date)}">
+      <b>${esc(x.date)}</b><small>${x.count} 条</small>
+    </div>`).join('')
+  for (const el of $('mem-list').querySelectorAll('[data-memdate]')) el.onclick = () => loadHeart(el.dataset.memdate)
+}
+
+async function loadMemory(force) {
+  if (mem.loading) return
+  if (mem.data && !force) return setMemTab(mem.tab)
+  mem.loading = true
+  $('mem-hint').textContent = '读取中…'
+  $('mem-list').innerHTML = ''
+  $('mem-detail').innerHTML = '<div class="mem-empty">读取中…</div>'
+  try {
+    const d = await api('/api/memory/overview')
+    mem.data = d
+    $('mem-hint').textContent = d.store.lastDay ? '最后一条 ' + d.store.lastDay : '还没有记忆'
+    renderMemStats(d)
+    setMemTab(mem.tab)
+  } catch (e) {
+    mem.data = null
+    $('mem-hint').textContent = '读不到记忆'
+    $('mem-stats').innerHTML = ''
+    $('mem-list').innerHTML = ''
+    $('mem-detail').innerHTML = `<div class="mem-empty">读不到记忆数据：${esc(e.message)}
+      <br><br>星枢默认读 <code>data/hexing</code>。内核不在时用 <code>HEXING_CORE</code> 指到 AI-SF-14 的 <code>src</code>；数据在别处时用 <code>HEXING_DATA</code> 指到数据根目录。</div>`
+  } finally {
+    mem.loading = false
+  }
+}
+
+function setMemTab(tab) {
+  mem.tab = tab
+  for (const b of document.querySelectorAll('[data-memtab]')) b.classList.toggle('on', b.dataset.memtab === tab)
+  if (!mem.data) {
+    $('mem-detail').innerHTML = '<div class="mem-empty">读取中…</div>'
+    return
+  }
+  renderMemList()
+
+  if (tab === 'chains') {
+    const list = sortedChains()
+    if (mem.chain && list.some((c) => c.name === mem.chain)) {
+      if (mem.chainData?.name === mem.chain) renderChain()
+      else openChain(mem.chain)
+    } else if (list.length) openChain(list[0].name)
+    else $('mem-detail').innerHTML = '<h2 class="mem-h">链网</h2><div class="mem-empty">还没有链。星枢写回现在只存原文；等「提炼」积木接上，链才会长出来。</div>'
+    return
+  }
+
+  if (tab === 'search') return renderSearchPanel()
+
+  if (mem.date) return loadHeart(mem.date)
+  if (mem.data.heart.days.length) return loadHeart(mem.data.heart.days[0].date)
+  mem.heartData = null
+  renderHeart()
+}
+
+async function openChain(name) {
+  mem.chain = name
+  mem.raw = null
+  renderMemList()
+  $('mem-detail').innerHTML = '<div class="mem-empty">读取中…</div>'
+  try {
+    mem.chainData = await api('/api/memory/chain?name=' + encodeURIComponent(name))
+    renderChain()
+  } catch (e) {
+    mem.chainData = null
+    $('mem-detail').innerHTML = `<div class="mem-empty">读不到这条链：${esc(e.message)}</div>`
+  }
+}
+
+function rawCard() {
+  const r = mem.raw
+  if (!r) return ''
+  const body = r.loading ? '<div class="rawrow">在原文里找…</div>'
+    : r.error ? `<div class="rawrow">${esc(r.error)}</div>`
+    : r.hits?.length ? r.hits.map((h) => `<div class="rawrow"><b>${esc(h.speaker)}</b> · ${esc(String(h.at || '').slice(0, 16))} <span style="color:#6e7681">[raw:${esc(h.id)}]</span><br>${esc(h.text)}</div>`).join('')
+    : '<div class="rawrow">没找到对应的原文（可能是提炼时改写过，或原文已归档）。</div>'
+  return `<div class="rawcard"><b>原文</b><span style="color:#6e7681;font-size:10.5px;margin-left:8px">按同分钟 + 文本重合找的最近几条</span><button class="tiny close" id="raw-close">收起</button>${body}</div>`
+}
+
+function renderChain() {
+  const c = mem.chainData
+  if (!c) return
+  const head = c.header
+    ? `<div class="mem-header">${esc(c.header)}</div>`
+    : `<div class="mem-empty" style="margin-bottom:14px">${c.total >= 5
+        ? '这条链已经有 ' + c.total + ' 节，还没有链头。核星的规矩是 ≥5 节补一次，让检索先看到摘要。'
+        : '节数还少，不用急着写链头。'}</div>`
+  const rows = (c.nodes || []).map((n, i) => `<div class="node-row ${n.superseded ? 'sup' : ''}">
+      <div class="t">${esc(String(n.t || '').slice(0, 16))}</div>
+      <div class="txt">${n.who ? `<span class="who">${esc(n.who)}：</span>` : ''}${esc(n.text)}</div>
+      <div><button class="tiny" data-raw="${i}">原文</button></div>
+    </div>`).join('')
+  $('mem-detail').innerHTML = `
+    <h2 class="mem-h">${esc(c.name)} <span class="badge">${esc(c.parent || '')}</span></h2>
+    <div class="mem-sub">${c.total} 节${c.headerAt ? ' · 链头更新于 ' + esc(String(c.headerAt).slice(0, 16).replace('T', ' ')) : ''}${c.headerBy ? '（' + esc(c.headerBy) + '）' : ''}</div>
+    ${rawCard()}
+    ${head}
+    ${rows || '<div class="mem-empty">这条链还是空的。</div>'}`
+
+  for (const btn of $('mem-detail').querySelectorAll('[data-raw]')) {
+    btn.onclick = () => findRaw(c.nodes[Number(btn.dataset.raw)])
+  }
+  const close = $('raw-close')
+  if (close) close.onclick = () => { mem.raw = null; renderChain() }
+}
+
+async function findRaw(node) {
+  if (!node) return
+  mem.raw = { loading: true }
+  renderChain()
+  try {
+    mem.raw = await api('/api/memory/raw?t=' + encodeURIComponent(node.t || '') +
+      '&q=' + encodeURIComponent(String(node.text || '').slice(0, 120)))
+  } catch (e) {
+    mem.raw = { error: e.message }
+  }
+  renderChain()
+}
+
+function renderSearchPanel() {
+  $('mem-detail').innerHTML = `
+    <h2 class="mem-h">检索</h2>
+    <div class="mem-sub">向量优先；没有向量服务时用二元组，结果里会标出来。</div>
+    <div class="mem-search">
+      <input id="mem-q" placeholder="例如：我叫什么 / 上次说的那个项目">
+      <button id="mem-go" class="primary">找</button>
+    </div>
+    <div id="mem-results"></div>`
+  const go = () => doSearch($('mem-q').value)
+  $('mem-go').onclick = go
+  $('mem-q').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') go() })
+  if (mem.search?.query) $('mem-q').value = mem.search.query
+  renderSearchResults()
+}
+
+async function doSearch(q) {
+  const query = String(q || '').trim()
+  if (!query) return
+  mem.search = { query, loading: true }
+  renderSearchResults()
+  try {
+    mem.search = await api('/api/memory/search?q=' + encodeURIComponent(query) + '&limit=20')
+  } catch (e) {
+    mem.search = { query, hits: [], error: e.message }
+  }
+  renderSearchResults()
+}
+
+function renderSearchResults() {
+  const box = $('mem-results')
+  if (!box) return
+  const r = mem.search
+  if (!r) { box.innerHTML = '<div class="mem-empty">输入一句话，找找记忆里有没有。</div>'; return }
+  if (r.loading) { box.innerHTML = '<div class="mem-empty">找…</div>'; return }
+  if (r.error) { box.innerHTML = `<div class="mem-empty">检索失败：${esc(r.error)}</div>`; return }
+  const mode = r.mode === 'vector' ? '向量' : '降级：' + (r.reason || '关键词 + 二元组')
+  const hits = (r.hits || []).map((h) => `<div class="hit">
+      <div class="meta">${esc(String(h.at || '').slice(0, 16))} · ${esc(h.speaker || '')}${h.kind === 'chain' ? ' · 链' : ''}
+        <span class="score">${Number(h.score || 0).toFixed(2)}</span></div>
+      <div class="txt">${esc(h.text)}</div>
+    </div>`).join('')
+  box.innerHTML = `<div class="mem-sub">${r.count || 0} 条 · ${esc(mode)}</div>` +
+    (hits || '<div class="mem-empty">没找到。换个说法，或去「链网」里按时间翻。</div>')
+}
+
+async function loadHeart(date) {
+  mem.date = date
+  renderMemList()
+  $('mem-detail').innerHTML = '<div class="mem-empty">读取中…</div>'
+  try {
+    mem.heartData = await api('/api/memory/heart?date=' + encodeURIComponent(date || ''))
+  } catch (e) {
+    mem.heartData = { state: {}, days: [], date, entries: [], error: e.message }
+  }
+  renderHeart()
+}
+
+function renderHeart() {
+  const h = mem.heartData || { state: mem.data?.heart ?? {}, days: [], date: '', entries: [] }
+  const st = h.state || {}
+  const entries = (h.entries || []).map((e) => `<div class="node-row">
+      <div class="t">${esc(String(e.t || '').replace('T', ' ').slice(0, 16))}</div>
+      <div class="txt">${esc(e.text)}</div>
+      <div>${(e.tags || []).map((t) => `<span class="badge">${esc(t)}</span>`).join('')}</div>
+    </div>`).join('')
+  const empty = h.error ? '读不到日记：' + h.error
+    : st.enabled ? '这天没写。'
+    : '日记默认关，开了才会写；数据只在本机，不进检索。'
+  $('mem-detail').innerHTML = `
+    <h2 class="mem-h">心路历程 <span class="badge ${st.enabled ? 'ok' : ''}">${st.enabled ? '开着' : '关着'}</span></h2>
+    <div class="mem-sub">${h.date ? esc(h.date) + ' · ' + (h.entries?.length || 0) + ' 条' : '还没有可看的日期'}${st.configured === false ? ' · 还没设置过开关' : ''}</div>
+    ${entries || `<div class="mem-empty">${esc(empty)}</div>`}`
 }
 
 // ── 启动 ─────────────────────────────────────────────
