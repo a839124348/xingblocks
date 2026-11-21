@@ -223,6 +223,17 @@ export function memoryHeart(cfg = {}, { date = '' } = {}) {
   }
 }
 
+/**
+ * 开关日记。只有用户会调（记忆页的按钮）——
+ * 模型没有这个工具，避免它自己决定开始写日记。
+ */
+export function memoryHeartSetEnabled(cfg = {}, enabled = false, by = 'user') {
+  const m = load(cfg)
+  const r = m.heart.setEnabled(!!enabled, String(by || 'user'))
+  if (!r?.ok) return { ok: false, error: r?.error || '开关没写进去' }
+  return { ok: true, enabled: !!enabled, updatedAt: r.updatedAt, state: m.heart.state() }
+}
+
 /** 从链节点找原文：链节点只带分钟级时间，按「同分钟 + 文本重合」找最像的几条。 */
 export function memoryRaw(cfg = {}, { t = '', q = '' } = {}) {
   const m = load(cfg)

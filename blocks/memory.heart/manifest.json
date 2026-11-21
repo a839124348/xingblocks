@@ -1,0 +1,114 @@
+{
+  "id": "memory.heart",
+  "version": "0.1.0",
+  "title": "心路历程（日记）",
+  "role": "工具",
+  "brief": "写一两句当天的心情",
+  "description": "给 AI 用的日记工具：写一条当天的心路、回看某天、或按关键词搜。默认关；关着时写入会被拒绝，不会偷偷写。数据在本机 data/heart/年/月/日.jsonl，不进检索、不外传。开关只有用户能开（记忆总览 → 心路），模型没有这个权限。",
+  "ports": {
+    "in": [],
+    "out": [],
+    "err": []
+  },
+  "capabilities": [
+    "tool",
+    "memory",
+    "heart",
+    "diary"
+  ],
+  "selftest": "selftest.js",
+  "builtin_source": {
+    "type": "none"
+  },
+  "deps": {
+    "config": [
+      "heartData",
+      "hexingData",
+      "hexingCore"
+    ]
+  },
+  "tools": [
+    {
+      "op": "write",
+      "name": "heart_write",
+      "description": "写一条今天的心路（≤150 字，写具体那一刻；没有就不写，0 条正常）。日记没开会被拒绝，不要自己开。",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "一两句话，写具体的那一刻"
+          },
+          "t": {
+            "type": "string",
+            "description": "时间 YYYY-MM-DD HH:MM，默认现在"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "可选标签，只有核星词表里的才生效"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "label": "写心路"
+    },
+    {
+      "op": "read",
+      "name": "heart_read",
+      "description": "回看某天的心路；不传 date 就是今天。",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "YYYY-MM-DD，默认今天"
+          }
+        }
+      },
+      "label": "回看心路"
+    },
+    {
+      "op": "search",
+      "name": "heart_search",
+      "description": "在心路里按关键词/标签/日期范围搜。",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string"
+          },
+          "tag": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "description": "YYYY-MM-DD"
+          },
+          "to": {
+            "type": "string",
+            "description": "YYYY-MM-DD"
+          },
+          "limit": {
+            "type": "number"
+          }
+        }
+      },
+      "label": "搜心路"
+    },
+    {
+      "op": "state",
+      "name": "heart_state",
+      "description": "看日记开关、今天几条、最近写过哪些天。",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "label": "心路状态"
+    }
+  ]
+}

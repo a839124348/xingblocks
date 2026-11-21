@@ -8,7 +8,7 @@
 // 回答到了，runtime 调 handler 把这一轮写回库。
 import { search, append } from '../../src/memstore.js'
 import { coreRecall, coreRemember } from '../../src/core-client.js'
-import { hexingRecall, hexingRemember, hexingIndex } from '../../src/hexing.js'
+import { hexingRecall, hexingRemember, hexingIndex, hexingHeartText } from '../../src/hexing.js'
 
 const backend = (cfg) => String(cfg?.backend || 'local').toLowerCase()
 const isCore = (cfg) => backend(cfg) === 'core'      // 私有星核引擎（HTTP）
@@ -21,9 +21,15 @@ export async function recall(query, cfg = {}, ctx) {
 
   if (isHexing(cfg)) {
     const r = await hexingRecall(cfg, q, { limit: Number(cfg.topK) || 3 })
-    return r.hits
-      .map((h) => `- ${String(h.at).slice(0, 16)}｜${h.speaker}：${h.text}`)
-      .join('\n')
+    const lines = r.hits.map((h) => `- ${String(h.at).slice(0, 16)}｜${h.speaker}：${h.text}`)
+
+    // 今天的心路跟着资料一起进 material（不是常驻位）：日记关着时这里返回空串。
+    // 想彻底不带，把 memory.long 的配置写成 heart:false。
+    if (cfg.heart !== false) {
+      const heart = hexingHeartText(cfg, { maxChars: Number(cfg.heartChars) || 1200 })
+      if (heart) lines.push('', '【今天的心路】', heart)
+    }
+    return lines.join('\n')
   }
 
   if (isCore(cfg)) {

@@ -145,6 +145,15 @@ export function hexingStats(cfg) {
   const { search } = ensure(cfg)
   return search.stats()
 }
+
+/** 读：今天的心路（日记开着才返回；关着/没写返回空串）。 */
+export function hexingHeartText(cfg = {}, { date = '', maxChars = 1200 } = {}) {
+  const dir = coreDir(cfg)
+  const root = dataRoot(cfg)
+  if (!fs.existsSync(path.join(dir, 'heart.js'))) return ''
+  const { Heart } = require(path.join(dir, 'heart.js'))
+  return new Heart(root).loadText(date || undefined, { maxChars: Number(maxChars) || 1200 })
+}
 /**
  * 索引：把开源核星的链列成"一行一条"，给拼装的索引槽位用。
  * 只放状态（几节 / 最后更新），不放事实列表 —— 13 的实测结论。

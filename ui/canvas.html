@@ -1722,6 +1722,7 @@ async function loadMemory(force) {
   try {
     const d = await api('/api/memory/overview')
     mem.data = d
+    mem.heartData = null
     $('mem-hint').textContent = d.store.lastDay ? '最后一条 ' + d.store.lastDay : '还没有记忆'
     renderMemStats(d)
     setMemTab(mem.tab)
@@ -1898,9 +1899,29 @@ function renderHeart() {
     : st.enabled ? '这天没写。'
     : '日记默认关，开了才会写；数据只在本机，不进检索。'
   $('mem-detail').innerHTML = `
-    <h2 class="mem-h">心路历程 <span class="badge ${st.enabled ? 'ok' : ''}">${st.enabled ? '开着' : '关着'}</span></h2>
+    <h2 class="mem-h">心路历程 <span class="badge ${st.enabled ? 'ok' : ''}">${st.enabled ? '开着' : '关着'}</span>
+      <button id="heart-toggle" class="tiny" style="margin-left:auto">${st.enabled ? '关掉日记' : '打开日记'}</button>
+    </h2>
     <div class="mem-sub">${h.date ? esc(h.date) + ' · ' + (h.entries?.length || 0) + ' 条' : '还没有可看的日期'}${st.configured === false ? ' · 还没设置过开关' : ''}</div>
     ${entries || `<div class="mem-empty">${esc(empty)}</div>`}`
+
+  const toggle = $('heart-toggle')
+  if (toggle) toggle.onclick = () => toggleHeart(!!st.enabled)
+}
+
+async function toggleHeart(enabled) {
+  const next = !enabled
+  const btn = $('heart-toggle')
+  if (btn) { btn.disabled = true; btn.textContent = '写入中…' }
+  try {
+    await api('/api/memory/heart/enable', { enabled: next })
+    mem.heartData = null
+    await loadMemory(true)
+  } catch (e) {
+    if (btn) { btn.disabled = false; btn.textContent = next ? '打开日记' : '关掉日记' }
+    const sub = document.querySelector('#mem-detail .mem-sub')
+    if (sub) sub.textContent = '开关没写进去：' + e.message
+  }
 }
 
 // ── 启动 ─────────────────────────────────────────────

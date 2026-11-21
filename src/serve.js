@@ -14,7 +14,7 @@ import { normalize, toCanvasDoc, order, idleNodes, layeredLayout } from './assem
 import { createBlockScaffold, validateSpec } from './scaffold.js'
 import { chat } from './openai.js'
 import { describeCanvas } from './canvas-ops.js'
-import { memoryOverview, memoryChain, memorySearch, memoryHeart, memoryRaw } from './memory.js'
+import { memoryOverview, memoryChain, memorySearch, memoryHeart, memoryHeartSetEnabled, memoryRaw } from './memory.js'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const BLOCKS = path.join(ROOT, 'blocks')
@@ -441,6 +441,15 @@ const server = http.createServer(async (req, res) => {
     }
 
     // ── 记忆总览（只读开源核星的数据目录）──────────────
+    if (req.method === 'POST' && p === '/api/memory/heart/enable') {
+      try {
+        const { enabled } = await readBody(req)
+        return send(res, 200, memoryHeartSetEnabled({}, !!enabled, 'user'))
+      } catch (e) {
+        return send(res, 200, { ok: false, error: e.message })
+      }
+    }
+
     if (req.method === 'GET' && p.startsWith('/api/memory/')) {
       try {
         if (p === '/api/memory/overview') return send(res, 200, memoryOverview({}))

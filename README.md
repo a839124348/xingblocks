@@ -12,7 +12,7 @@ node src/cli.js validate    # 静态校验：manifest + 连线类型闭合 + 无
 node src/cli.js selftest    # 13 块积木的自测试剂
 node src/cli.js run         # 终端逐行输入，Ctrl+C 退出
 node src/serve.js           # 打开画布：http://127.0.0.1:8770
-npm test                    # 42 条断言（含"只追加"不变量）
+npm test                    # 43 条断言（含"只追加"不变量）
 ```
 
 **演示链路不需要 API key**（`llm.echo` 是假模型，不联网）。接真模型要配 key，把「假模型（测试用）」换成「大脑（真模型）」即可。
@@ -69,6 +69,8 @@ blocks/ui.console          屏幕        出口  把回答一个字一个字显�
 blocks/introspector        说明书      说明  告诉 AI 它由哪些积木拼成
 
 blocks/llm.openai-compat   大脑        处理  真模型（OpenAI 兼容），要配 key
+blocks/memory.long         长期记忆    处理  想起来的（recall）和记下来的（handler）
+blocks/memory.heart        心路历程    工具  写/回看/搜日记；用户不开，模型写不进去
 blocks/agent.tool          会动手的助手 处理  带工具循环；撞墙会停、结束必交账
 blocks/tool.list           列目录      工具  给 agent.tool 用
 blocks/tool.read           读文件      工具  只能读 root 内
@@ -78,7 +80,7 @@ blocks/tool.node           跑脚本      工具  只跑 node，不经过 shell
 test/assembler.test.js     9 条：槽位顺序、只追加、索引常驻、预算裁剪、确定性
 test/runtime.test.js       7 条：校验、类型拒绝、成环、端到端、前缀、死信
 test/assembly.test.js      8 条：画布文档往返、顺序、环、待命
-test/memory-view.test.js   5 条：总览、链、检索、日记、原文定位
+test/memory-view.test.js   6 条：总览、链、检索、日记、开关、原文定位
 docs/01-上下文六槽位.md     槽位规范与推导
 docs/02-来源与取舍.md       从前作继承什么、明确放弃什么
 docs/03-画布与装配.md       画布是事实源：位置语义与三道即时反馈
@@ -310,10 +312,12 @@ AI 先判断，再动手：
   结果带 `[raw:<id>]`。
 - **检索**：向量优先；没有向量服务就显式降级成关键词 + 二元组。链节点也参与打分，
   否则只扫原文会漏掉链上的结论。
-- **心路**：按有内容的日期列出日记，点开看当天。只读，开关和写入都在核星那边。
+- **心路**：按有内容的日期列出日记，点开看当天。右上角是唯一一个写操作——打开/关掉日记；
+  关着时模型写不进去。条目由 `memory.heart` 工具写（≤150 字），当天的心路会跟着资料进拼装，
+  不是常驻位。
 
 `HEXING_DATA` 换数据目录，`HEXING_CORE` 换内核路径。写回仍然只有 `memory.long` 的 handler，
-这个页面不写任何东西。细节和接口在 [docs/05](docs/05-记忆总览.md)。
+这个页面不写问答。细节和接口在 [docs/05](docs/05-记忆总览.md)。
 
 ## 缓存与遗忘
 
@@ -358,7 +362,7 @@ AI 先判断，再动手：
 
 ## 状态
 
-**M10（2026-11-21）**：记忆闭环 + 记忆总览。主线七站接通：输入 → 记忆 → 拼装 → 模型 → 输出 → 显示 → 存档。13 块积木、42 条断言、13 条自测全过。
+**M10（2026-11-21）**：记忆闭环 + 记忆总览 + 心路。主线七站接通：输入 → 记忆 → 拼装 → 模型 → 输出 → 显示 → 存档。14 块积木、43 条断言、14 条自测全过。
 
 - `llm.openai-compat`：OpenAI 兼容协议，流式，key 走环境变量或 key 文件
 - `agent.tool`：工具循环，带**停滞检测**（连续拿到一样的结果就停）和**强制交账**（任何非正常结束都多跑一次收尾，绝不返回占位符）

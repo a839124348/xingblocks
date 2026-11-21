@@ -49,6 +49,8 @@
       "maxChars",
       "hexingCore",
       "hexingData",
+      "heart",
+      "heartChars",
       "sessionId",
       "coreUrl",
       "coreSource",

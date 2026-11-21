@@ -5,7 +5,8 @@ import os from 'node:os'
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
-import { memoryOverview, memoryChain, memorySearch, memoryHeart, memoryRaw } from '../src/memory.js'
+import { memoryOverview, memoryChain, memorySearch, memoryHeart, memoryHeartSetEnabled, memoryRaw } from '../src/memory.js'
+import { hexingHeartText } from '../src/hexing.js'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const CORE = path.resolve(ROOT, '..', 'AI-SF-14-开源记忆系统-MVP', 'src')
@@ -100,6 +101,34 @@ test('记忆总览：日记能读，默认关', { skip: !hasCore }, () => {
     assert.equal(h.entries.length, 1)
     assert.match(h.entries[0].text, /记忆总览/)
     assert.equal(h.days[0].date, '2026-11-21')
+  } finally { rmTree(data) }
+})
+
+test('日记开关：用户打开后写入生效，关掉后拒绝；开时进资料，关时不进', { skip: !hasCore }, () => {
+  const data = emptyData()
+  try {
+    const { Heart } = require(path.join(CORE, 'heart.js'))
+    const heart = new Heart(data)
+
+    // 关着：资料里没有，写入被拒
+    assert.equal(hexingHeartText({ hexingData: data }, { maxChars: 500 }), '')
+    assert.equal(heart.append({ text: '关着也想写' }).ok, false)
+
+    // 用户打开
+    const on = memoryHeartSetEnabled({ hexingData: data }, true, 'user')
+    assert.equal(on.ok, true, JSON.stringify(on))
+    assert.equal(on.enabled, true)
+    assert.equal(heart.append({ text: '今天开了日记，想记一下' }).ok, true)
+
+    // 开着：读得到，也进当天资料
+    assert.equal(memoryHeart({ hexingData: data }).entries.length, 1)
+    assert.match(hexingHeartText({ hexingData: data }, { maxChars: 500 }), /开了日记/)
+
+    // 用户关掉：写入重新被拒，资料不再带
+    const off = memoryHeartSetEnabled({ hexingData: data }, false, 'user')
+    assert.equal(off.enabled, false)
+    assert.equal(heart.append({ text: '关了还想写' }).ok, false)
+    assert.equal(hexingHeartText({ hexingData: data }, { maxChars: 500 }), '')
   } finally { rmTree(data) }
 })
 
