@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {
   assemble, estimateTokens, renderIndex, countTurns, oldestTurnSlice,
 } from '../src/assembler.js'
+import { normalizeAttachments, applyAttachments, textWithAttachments } from '../src/attachments.js'
 
 const persona = '你是星绪。话不多，先说结论。'
 const manual = '你由 12 块积木组成：trigger.cli → context.assemble → agent.tool → ui.console。'
@@ -142,4 +143,18 @@ test('token 粗估：中文一字一 token，英文按长度折算', () => {
   assert.ok(Math.abs(estimateTokens('星枢') - 2) < 0.01)
   assert.ok(estimateTokens('hello world') < 6)
   assert.ok(estimateTokens('中文' + 'a'.repeat(35)) < 14)
+})
+
+test('附件：图片变 content parts，文本并进 user', () => {
+  const atts = normalizeAttachments([
+    { name: 'a.png', type: 'image/png', dataUrl: 'data:image/png;base64,AAAA' },
+    { name: 'b.txt', type: 'text/plain', text: 'hello file' },
+  ])
+  assert.equal(atts.length, 2)
+  assert.match(textWithAttachments('看看', atts), /hello file/)
+  const messages = applyAttachments([{ role: 'user', content: '看看' }], atts)
+  assert.ok(Array.isArray(messages[0].content))
+  assert.equal(messages[0].content[0].type, 'text')
+  assert.equal(messages[0].content[1].type, 'image_url')
+  assert.throws(() => normalizeAttachments([{ name: 'x.bin', type: 'application/octet-stream' }]), /只支持/)
 })

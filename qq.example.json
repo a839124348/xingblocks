@@ -1,0 +1,18 @@
+{
+  "enabled": false,
+  "transport": "onebot",
+  "onebot": {
+    "url": "ws://127.0.0.1:3001",
+    "token": ""
+  },
+  "official": {
+    "appId": "",
+    "clientSecret": "",
+    "sandbox": false
+  },
+  "ownerId": "",
+  "groups": [],
+  "dryRun": true,
+  "groupSystemPrompt": "",
+  "replyText": ""
+}

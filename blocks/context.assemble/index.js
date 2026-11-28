@@ -6,6 +6,7 @@
 import { pathToFileURL } from 'node:url'
 import { assemble } from '../../src/assembler.js'
 import { trimForStorage } from '../../src/history-policy.mjs'
+import { applyAttachments, textWithAttachments } from '../../src/attachments.js'
 
 export async function handler(input, ctx) {
   const trigger = typeof input === 'string' ? input : input?.trigger
@@ -30,7 +31,7 @@ export async function handler(input, ctx) {
           material = await mod.recall(String(trigger ?? ''), memCfg, ctx)
         }
         if (typeof mod.index === 'function') {
-          const rows = await mod.index(memCfg)
+          const rows = await mod.index(memCfg, ctx)
           if (Array.isArray(rows) && rows.length) index = rows
         }
       } catch (e) {
@@ -39,6 +40,8 @@ export async function handler(input, ctx) {
     }
   }
 
+  const atts = ctx.state.shared.get('attachments') || []
+  const inputText = textWithAttachments(String(trigger ?? ''), atts)
   const out = assemble({
     persona: ctx.config.system_prompt || '你是星枢拼出来的 AI。',
     manual: manual ?? '',
@@ -46,8 +49,9 @@ export async function handler(input, ctx) {
     history,
     // 选材：从记忆取到的资料；空字符串会被组装器过滤掉
     material: material ? [{ id: '记忆', text: String(material) }] : [],
-    input: String(trigger ?? ''),
+    input: inputText,
   })
+  out.messages = applyAttachments(out.messages, atts)
 
   // 存一份"这一轮到底装了什么"，供界面「看这轮发了什么」
   ctx.state.shared.set('last.assembly', {
@@ -57,8 +61,11 @@ export async function handler(input, ctx) {
     index,
     material: String(material ?? ''),
     history,
-    input: String(trigger ?? ''),
+    input: inputText,
     tokens: out.report.tokens,
+    historyTurns: out.report.historyTurns,
+    materialIds: out.report.materialIds,
+    dropped: out.report.dropped,
     messages: out.messages,
   })
 

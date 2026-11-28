@@ -62,7 +62,7 @@ test('端到端：一句输入走完全链路', async () => {
   const out = []
   const rt = new Runtime({
     blocksDir: BLOCKS,
-    config: { ...example.config, u: { write: (s) => out.push(s) } },
+    config: { ...example.config, l: { forceMock: true }, u: { write: (s) => out.push(s) } },
     startBuiltins: false, // 测试里不挂 stdin
   })
   await rt.start(example)
@@ -73,6 +73,7 @@ test('端到端：一句输入走完全链路', async () => {
   const text = out.join('')
   assert.match(text, /\[echo\] 你好/)
   assert.ok(text.endsWith('\n'), 'done 之后要换行')
+  assert.match(rt.state.shared.get('last.answer'), /\[echo\] 你好/, '最终回答要单独落一份完整 answer，不能只靠流式 chunk 拼接')
 
   // 历史 = 本轮 user（渲染后原样）+ 助手回复
   const hist = rt.state.shared.get('history')

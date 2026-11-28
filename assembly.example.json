@@ -4,7 +4,7 @@
     "t": "trigger.cli",
     "i": "introspector",
     "c": "context.assemble",
-    "l": "llm.echo",
+    "l": "llm.router",
     "u": "ui.console"
   },
   "links": [

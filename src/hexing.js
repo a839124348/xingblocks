@@ -164,13 +164,25 @@ export function hexingIndex(cfg = {}, { limit = 200 } = {}) {
   if (!fs.existsSync(path.join(dir, 'chain.js'))) return []
   const { ChainStore } = require(path.join(dir, 'chain.js'))
   const chain = new ChainStore(root)
-  return chain.list()
+  const rows = chain.list()
     .filter((c) => c.parent !== null)          // 根节点不占索引行
     .sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')))
-    .slice(0, limit)
-    .map((c) => ({
-      id: c.name,
-      title: c.name,
-      state: (c.nodes || 0) + ' 节 · ' + String(c.updatedAt || '').slice(0, 10),
-    }))
+  const nonEmpty = rows.filter((c) => (c.nodes || 0) > 0)
+  const empty = rows.filter((c) => !(c.nodes > 0)).map((c) => c.name)
+  const out = nonEmpty.slice(0, limit).map((c) => ({
+    id: c.name,
+    title: c.name,
+    state: (c.nodes || 0) + ' 节 · ' + String(c.updatedAt || '').slice(0, 10),
+  }))
+  // 空链不逐条占行：名字还在，模型知道它们存在，但不占版面。
+  if (empty.length) {
+    const shown = empty.slice(0, 5)
+    const rest = empty.length - shown.length
+    out.push({
+      id: '空链',
+      title: '空链',
+      state: `空链（${empty.length}）：${shown.join(' / ')}${rest > 0 ? ' 等 ' + rest + ' 条' : ''}`,
+    })
+  }
+  return out
 }

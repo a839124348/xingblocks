@@ -20,6 +20,7 @@ export async function handler(messages, ctx) {
     ctx.emit('chunk', { delta: ch })
   }
   ctx.emit('answer', full)
+  ctx.state.shared.set('last.answer', full)
   ctx.emit('chunk', { done: true })
 
   const hist = ctx.state.shared.get('history') ?? []

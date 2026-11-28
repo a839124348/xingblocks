@@ -80,6 +80,13 @@ test('记忆总览：链列表带链头状态，点开能看到节点', { skip: 
     assert.equal(c.nodes.length, 5)
     assert.equal(c.nodes[4].text, '第五件事')
     assert.equal(memoryChain({ hexingData: data }, '不存在的链').ok, false)
+
+    for (let i = 6; i <= 20; i++) chains.append('测试链', { text: '第' + i + '件事' })
+    const digest = memoryChain({ hexingData: data }, '测试链', { full: false })
+    assert.equal(digest.digest, true, '大链默认给头尾+中间摘要')
+    assert.ok(digest.nodes.length < 20)
+    assert.match(digest.nodes[0].text, /第一件事/)
+    assert.match(digest.nodes.at(-1).text, /第20件事/)
   } finally { rmTree(data) }
 })
 

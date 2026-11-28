@@ -1,0 +1,15 @@
+{
+  "id": "ocean",
+  "label": "深海蓝",
+  "vars": {
+    "--bg": "#08111f",
+    "--panel": "#0f1b2d",
+    "--line": "#22344d",
+    "--text": "#d6e4f5",
+    "--dim": "#8aa0bd",
+    "--accent": "#4dd0e1",
+    "--ok": "#4caf50",
+    "--warn": "#ffb74d",
+    "--bad": "#ef5350"
+  }
+}

@@ -27,6 +27,7 @@ function load(cfg = {}) {
   const { Draft } = require(path.join(dir, 'draft.js'))
   const { Refiner } = require(path.join(dir, 'refine.js'))
   const { Heart } = require(path.join(dir, 'heart.js'))
+  const { TopicStore } = require(path.join(dir, 'topics.js'))
 
   const store = new Store(root)
   const draft = new Draft(root)
@@ -39,6 +40,7 @@ function load(cfg = {}) {
     draft,
     refiner: new Refiner(root, store, draft),
     heart: new Heart(root),
+    topics: new TopicStore(root),
   }
   cache = { key, mods }
   return mods
@@ -68,7 +70,10 @@ function chainRow(c) {
 export function memoryOverview(cfg = {}) {
   const m = load(cfg)
 
-  const store = m.store.stats()
+  const storeStats = m.store.stats()
+  let todayCount = 0
+  try { todayCount = m.store.readDay(dayOf()).length } catch { /* 今天还没文件就是 0 */ }
+  const store = { ...storeStats, today: todayCount }
   const index = m.search.stats()
   const chains = m.chains.list().filter((c) => c.parent !== null)
 
@@ -93,6 +98,9 @@ export function memoryOverview(cfg = {}) {
     }
   } catch { /* 日记读不到不影响总览 */ }
 
+  let topics = { total: 0, open: 0, promoted: 0, closed: 0 }
+  try { topics = m.topics.stats() } catch { /* 创意池读不到不影响总览 */ }
+
   return {
     ok: true,
     source: { core: m.dir, data: m.root },
@@ -102,29 +110,51 @@ export function memoryOverview(cfg = {}) {
     draft,
     refine,
     heart,
+    topics,
   }
 }
 
-/** 一条链的全部节点（给点开看细节用）。 */
-export function memoryChain(cfg = {}, name = '') {
+/** 一条链的全部节点（给点开看细节用）。full=false 时用核星 chain_view 的头尾+中间抽样。 */
+export function memoryChain(cfg = {}, name = '', { full = true, offset = null, limit = 500 } = {}) {
   const m = load(cfg)
   const key = String(name || '').trim()
   if (!key) return { ok: false, error: '缺链名' }
   const c = m.chains.get(key)
   if (!c) return { ok: false, error: '没有这条链：' + key }
   const nodes = Array.isArray(c.nodes) ? c.nodes : []
+  let header = {}
+  let selected = { nodes: nodes.slice(-500), digest: false, indices: nodes.map((_, i) => i) }
+  if (fs.existsSync(path.join(m.dir, 'chain_view.js'))) {
+    try {
+      const { headerState, selectChainNodes } = require(path.join(m.dir, 'chain_view.js'))
+      header = headerState(c)
+      if (full) {
+        const start = Math.max(0, nodes.length - 500)
+        const slice = nodes.slice(start)
+        selected = { nodes: slice, digest: false, indices: slice.map((_, i) => start + i) }
+      } else {
+        selected = selectChainNodes(nodes, { offset, limit })
+      }
+    } catch { /* 核星 chain_view 坏了就退回全量 */ }
+  }
   return {
     ok: true,
     ...chainRow({ ...c, nodes: nodes.length }),
+    ...header,
     headerAt: String(c.headerAt || ''),
     total: nodes.length,
-    nodes: nodes.slice(-500).map((n) => ({
+    digest: !!selected.digest,
+    offset: selected.indices?.[0] ?? 0,
+    nodes: selected.nodes.map((n) => ({
       t: String(n.t || ''),
       who: String(n.who || ''),
       type: n.type === 'state' ? 'state' : 'event',
       text: String(n.text || ''),
       source: String(n.source || ''),
       superseded: !!n.superseded,
+      ...(Array.isArray(n.refs) && n.refs.length ? { refs: n.refs } : {}),
+      ...(n.refsTotal ? { refsTotal: n.refsTotal } : {}),
+      ...(n.projectDir ? { projectDir: String(n.projectDir) } : {}),
     })),
   }
 }
@@ -173,7 +203,13 @@ export async function memorySearch(cfg = {}, query = '', { limit = 10 } = {}) {
         if (node.superseded) continue
         const s = gramScore(q, node.text)
         if (s <= 0) continue
-        hits.push({ kind: 'chain', chain: c.name, at: node.t, speaker: '链·' + c.name, text: String(node.text || ''), score: s })
+        hits.push({
+          kind: 'chain', chain: c.name, at: node.t, speaker: '链·' + c.name,
+          text: String(node.text || ''), score: s,
+          ...(Array.isArray(node.refs) && node.refs.length ? { refs: node.refs } : {}),
+          ...(node.refsTotal ? { refsTotal: node.refsTotal } : {}),
+          ...(node.projectDir ? { projectDir: String(node.projectDir) } : {}),
+        })
       }
     }
   } catch { /* 链读不到不影响原文检索 */ }

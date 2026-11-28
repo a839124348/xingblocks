@@ -222,6 +222,12 @@ export class Runtime {
         if (buf) buf.push({ port, value })
         self.bus.emit(`${alias}.${port}`, value)
       },
+      progress(event) {
+        const fn = self.state.shared.get('agent.progress')
+        if (typeof fn === 'function') {
+          try { fn(event) } catch { /* 观测失败不影响节点 */ }
+        }
+      },
       fail(err) {
         self.#fail(alias, block, err)
       },

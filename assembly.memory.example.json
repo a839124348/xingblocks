@@ -32,7 +32,7 @@
       }
     },
     "l": {
-      "block": "llm.echo",
+      "block": "llm.router",
       "at": [
         630,
         150

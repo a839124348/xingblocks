@@ -8,7 +8,7 @@
     "node": ">=22.15"
   },
   "scripts": {
-    "test": "node --test test/assembler.test.js test/runtime.test.js test/assembly.test.js test/scaffold.test.js test/memory.test.js test/hexing.test.js test/history-policy.test.js test/hexing-index.test.js test/memory-view.test.js",
+    "test": "node --test test/assembler.test.js test/runtime.test.js test/assembly.test.js test/scaffold.test.js test/memory.test.js test/hexing.test.js test/history-policy.test.js test/hexing-index.test.js test/memory-view.test.js test/shared-registry.test.js test/main-session.test.js test/main-service.test.js test/refine.test.js test/auto-refine.test.js test/refine-library.test.js test/refine-header.test.js test/ui-background.test.js test/agent-runner.test.js test/approval-preview.test.js test/openai-stream.test.js test/settings.test.js test/web-providers.test.js test/usage.test.js test/wake.test.js test/work-project.test.js test/work-goals.test.js test/work-rules.test.js test/work-session.test.js test/work-customize.test.js test/work-service.test.js test/work-plan-tools.test.js test/work-permissions.test.js test/work-guard.test.js test/work-archive.test.js test/work-chat.test.js test/run-lock.test.js test/alignment.test.js test/raw-ref.test.js test/work-zcode.test.js test/update.test.js test/qq-faces.test.js test/qq-channel.test.js test/qq-normalize.test.js test/qq-onebot.test.js test/qq-official.test.js test/qq-bridge.test.js test/qq-service.test.js test/qq-stickers.test.js",
     "validate": "node src/cli.js validate",
     "selftest": "node src/cli.js selftest",
     "start": "node src/cli.js run",

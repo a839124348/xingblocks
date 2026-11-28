@@ -8,6 +8,132 @@
 /** 槽位编号，顺序即语义（见 docs/01-上下文六槽位.md） */
 export const SLOTS = ['persona', 'manual', 'index', 'history', 'material', 'input']
 
+/** 变化频率：越小越稳定。槽位顺序必须按这个非递减，否则缓存会被打穿。 */
+export const STABILITY = { static: 0, rare: 1, session: 2, append: 3, turn: 4 }
+
+/** 默认六槽位 manifest；custom 槽位可以在这份基础上加。 */
+export const DEFAULT_SLOT_MANIFEST = [
+  { id: 'persona', anchor: 'first', stability: 'static' },
+  { id: 'manual', after: 'persona', stability: 'rare' },
+  { id: 'index', after: 'manual', stability: 'session' },
+  { id: 'history', after: 'index', stability: 'append' },
+  { id: 'material', after: 'history', stability: 'turn' },
+  { id: 'input', anchor: 'last', stability: 'turn' },
+]
+
+function stabilityRank(s) {
+  return Object.prototype.hasOwnProperty.call(STABILITY, s) ? STABILITY[s] : null
+}
+
+/**
+ * 校验槽位 manifest：
+ * - 必须有且只有一个 first、一个 last
+ * - 非锚点槽位必须有 after，且指向存在的槽位，不能成环
+ * - 必须有 history，且 stability=append
+ * - 顺序按变化频率非递减；volatile 插到 stable 前面直接拒
+ */
+export function validateSlotManifest(manifest) {
+  const errors = []
+  if (!Array.isArray(manifest) || manifest.length < 2) {
+    return { ok: false, errors: ['槽位 manifest 至少要有两个槽位'] }
+  }
+  const byId = new Map()
+  let first = null
+  let last = null
+  for (const s of manifest) {
+    if (!s || typeof s !== 'object') { errors.push('槽位不是对象'); continue }
+    const id = String(s.id || '').trim()
+    if (!id) { errors.push('槽位缺 id'); continue }
+    if (byId.has(id)) errors.push('槽位 id 重复：' + id)
+    byId.set(id, s)
+    if (s.anchor === 'first') {
+      if (first) errors.push('只能有一个 first 槽位')
+      first = s
+    }
+    if (s.anchor === 'last') {
+      if (last) errors.push('只能有一个 last 槽位')
+      last = s
+    }
+    if (stabilityRank(s.stability) === null) errors.push('槽位 ' + id + ' 的 stability 不合法：' + s.stability)
+    if (s.anchor !== 'first' && s.anchor !== 'last' && !s.after) errors.push('槽位 ' + id + ' 缺 after')
+    if (s.after && !manifest.some((x) => x && x.id === s.after)) errors.push('槽位 ' + id + ' 的 after 不存在：' + s.after)
+    if (s.budget !== undefined && (!Number.isFinite(s.budget) || s.budget <= 0)) errors.push('槽位 ' + id + ' 的 budget 必须是正数')
+  }
+  if (!first) errors.push('缺 first 槽位')
+  if (!last) errors.push('缺 last 槽位')
+  const hist = byId.get('history')
+  if (!hist) errors.push('缺 history 槽位')
+  else if (hist.stability !== 'append') errors.push('history 的 stability 必须是 append')
+
+  if (errors.length) return { ok: false, errors }
+
+  const order = resolveSlotOrder(manifest)
+  if (!order.ok) return { ok: false, errors: order.errors }
+
+  let prev = -1
+  for (const id of order.order) {
+    const s = byId.get(id)
+    const rank = stabilityRank(s.stability)
+    if (rank < prev) {
+      errors.push('槽位顺序不对：' + id + '（' + s.stability + '）排在更稳定的槽位后面，会打断缓存')
+    }
+    prev = Math.max(prev, rank)
+  }
+  if (order.order[0] !== first.id) errors.push('first 槽位不是第一个')
+  if (order.order[order.order.length - 1] !== last.id) errors.push('last 槽位不是最后一个')
+  return { ok: errors.length === 0, errors }
+}
+
+/** 按 after 链接解析顺序；first 开头，last 结尾。 */
+export function resolveSlotOrder(manifest) {
+  const errors = []
+  if (!Array.isArray(manifest)) return { ok: false, order: [], errors: ['manifest 不是数组'] }
+  const byId = new Map(manifest.filter((s) => s && s.id).map((s) => [s.id, s]))
+  const first = manifest.find((s) => s && s.anchor === 'first')
+  const last = manifest.find((s) => s && s.anchor === 'last')
+  if (!first) errors.push('缺 first 槽位')
+  if (!last) errors.push('缺 last 槽位')
+  if (errors.length) return { ok: false, order: [], errors }
+
+  const order = [first.id]
+  const seen = new Set(order)
+  let guard = 0
+  while (order[order.length - 1] !== last.id && guard++ < manifest.length + 2) {
+    const cur = order[order.length - 1]
+    let next = manifest.find((s) => s && s.after === cur && !seen.has(s.id))
+    // last 可以没有 after：走到链尾时把它接上
+    if (!next && !seen.has(last.id)) next = last
+    if (!next) break
+    order.push(next.id)
+    seen.add(next.id)
+  }
+  if (order[order.length - 1] !== last.id) {
+    errors.push('槽位链断了：从 first 走不到 last（可能成环或漏了 after）')
+  }
+  if (order.length !== manifest.length) {
+    const missing = manifest.filter((s) => s && s.id && !seen.has(s.id)).map((s) => s.id)
+    if (missing.length) errors.push('有槽位不在链上：' + missing.join(', '))
+  }
+  return { ok: errors.length === 0, order, errors }
+}
+
+/**
+ * 按 manifest 渲染自定义槽位（文本拼装）。
+ * values: { slotId: string | string[] }；空值跳过。
+ */
+export function renderSlotValues(manifest, values = {}) {
+  const v = validateSlotManifest(manifest)
+  if (!v.ok) throw new Error('槽位 manifest 不合法：' + v.errors.join('；'))
+  const resolved = resolveSlotOrder(manifest)
+  const out = []
+  for (const id of resolved.order) {
+    const raw = values[id]
+    const text = Array.isArray(raw) ? raw.map(String).filter(Boolean).join('\n') : String(raw ?? '')
+    if (text.trim()) out.push({ id, text })
+  }
+  return out
+}
+
 /** 粗估 token：CJK 一字≈1，其余 3.5 字符≈1。只用于预算决策，不用于计费。 */
 export function estimateTokens(text) {
   if (typeof text !== 'string' || text.length === 0) return 0

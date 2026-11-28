@@ -55,7 +55,11 @@
           "text"
         ]
       },
-      "label": "写心路"
+      "label": "写心路",
+      "ui": {
+        "render": "detailed",
+        "icon": "book"
+      }
     },
     {
       "op": "read",

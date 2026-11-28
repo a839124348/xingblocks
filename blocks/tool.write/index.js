@@ -7,6 +7,7 @@ export async function run(args, ctx) {
   const root = resolveRoot(ctx)
   const abs = inside(root, args?.path, ctx?.config?.only)
   if (typeof args?.content !== 'string') throw new Error('content 必须是字符串')
+  if (!args.content.trim()) throw new Error('content 为空，未写入；要创建空文件请明确说明')
   fs.mkdirSync(path.dirname(abs), { recursive: true })
   fs.writeFileSync(abs, args.content, 'utf8')
   return { path: rel(root, abs), bytes: Buffer.byteLength(args.content, 'utf8') }

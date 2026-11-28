@@ -17,6 +17,8 @@ const isHexing = (cfg) => backend(cfg) === 'hexing'  // 开源核星（同进程
 /** 给拼装调用：返回资料文本。顺手记下本轮提问，供之后的写入配对。 */
 export async function recall(query, cfg = {}, ctx) {
   const q = String(query ?? '')
+  const channel = String(ctx?.state?.shared?.get('qq.channelType') || '')
+  if (channel === 'group' && cfg.groupPrivateMemory !== true) return ''
   if (ctx?.state?.shared) ctx.state.shared.set('memory.pendingUser', q)
 
   if (isHexing(cfg)) {
@@ -59,11 +61,20 @@ export async function handler(input, ctx) {
 
   const user = String(ctx.state.shared.get('memory.pendingUser') ?? '')
   const cfg = ctx.config
+  const channel = String(ctx.state.shared.get('qq.channelType') || '')
+
+  if (channel === 'group' && cfg.groupPrivateMemory !== true) {
+    ctx.emit('saved', { skipped: 'group-private-memory' })
+    return
+  }
 
   try {
     if (isHexing(cfg)) {
       const r = hexingRemember(cfg, { user, answer })
-      if (!r?.ok) throw new Error('核星写入被拒：' + (r?.errors ?? []).join('；'))
+      if (!r?.ok) {
+        const errs = (r?.errors ?? []).map((e) => e?.message || e?.code || String(e))
+        throw new Error('核星写入被拒：' + errs.join('；'))
+      }
       ctx.emit('saved', { backend: 'hexing', added: r.added, skipped: r.skipped })
       return
     }
@@ -87,7 +98,9 @@ export async function handler(input, ctx) {
   }
 }
 /** 给拼装调用：索引（一行一条链）。只有开源核星后端能提供。 */
-export function index(cfg = {}) {
+export function index(cfg = {}, ctx) {
+  const channel = String(ctx?.state?.shared?.get('qq.channelType') || '')
+  if (channel === 'group' && cfg.groupPrivateMemory !== true) return []
   if (isHexing(cfg)) return hexingIndex(cfg)
   return []
 }

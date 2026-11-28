@@ -9,6 +9,7 @@ export async function handler(messages, ctx) {
     const r = await chatStream(ctx.config, {
       messages,
       onDelta: (delta) => ctx.emit('chunk', { delta }),
+      signal: ctx.state.shared.get('abort.signal') || undefined,
     })
     full = r.text
     if (r.usage) {

@@ -1,0 +1,53 @@
+{
+  "id": "llm.router",
+  "version": "0.1.0",
+  "title": "模型（自动）",
+  "description": "有 API key 时走真模型，没有 key 时退回假模型复述。地址、模型名和 key 在左侧「设置」里配，不用改画布。",
+  "ports": {
+    "in": [
+      {
+        "name": "messages",
+        "type": "messages",
+        "required": true,
+        "label": "对话"
+      }
+    ],
+    "out": [
+      {
+        "name": "chunk",
+        "type": "stream<chunk>",
+        "sub": {
+          "delta": "text",
+          "usage": "usage"
+        },
+        "label": "回答流"
+      },
+      {
+        "name": "answer",
+        "type": "text",
+        "label": "完整回答"
+      }
+    ],
+    "err": [
+      {
+        "name": "error",
+        "type": "error",
+        "label": "错误"
+      }
+    ]
+  },
+  "capabilities": [
+    "llm",
+    "auto",
+    "streaming"
+  ],
+  "selftest": "selftest.js",
+  "builtin_source": {
+    "type": "none"
+  },
+  "deps": {
+    "config": []
+  },
+  "role": "处理",
+  "brief": "有 key 用真模型，没 key 用假模型"
+}
