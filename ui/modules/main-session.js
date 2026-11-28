@@ -386,7 +386,7 @@
       if (!rows || !rows.length) {
         const empty = document.createElement('div')
         empty.className = 'main-empty'
-        empty.innerHTML = '<div class="empty-kicker">XINGBLOCKS · READY</div>'
+        empty.innerHTML = '<div class="empty-kicker">星枢 · 就绪</div>'
           + '<div class="empty-title">说一句开始</div>'
           + '<div class="empty-sub">主会话是聊天的地方，不绑定项目。<br>它用当前画布拼装上下文：人格、常识层、索引、历史、本轮资料和输入。</div>'
           + '<div class="main-quick">' + QUICK_PROMPTS.map(([label, text]) =>
