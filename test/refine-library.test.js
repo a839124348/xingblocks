@@ -206,23 +206,28 @@ test('图书管理员：节点够 5 节时带回 headerChains', () => {
   assert.deepEqual(r.headerChains, ['学习'])
 })
 
-test('图书管理员：项目链一目标一节点，不按天合并', { skip: !hasCore }, () => {
+test('图书管理员：项目链一天一节点，同一天多目标合并', { skip: !hasCore }, () => {
   const data = tmp()
   try {
     const { ChainStore } = require(path.join(CORE, 'chain.js'))
     const store = new ChainStore(data)
-    store.create('项目', '核星')
+    store.create('学习', '核星')
     store.create('项目链-P-1', '项目')
     const item = (id, title) => ({
       id,
       status: 'accepted',
       payload: { chainNodes: [{ chain: '项目链-P-1', title, state: '完成', outcome: 'done' }] },
     })
-    applyCandidate(item('r-p1', '目标一'), { chainStore: store })
-    const r = applyCandidate(item('r-p2', '目标二'), { chainStore: store })
-    assert.equal(r.writtenNodes, 1)
-    assert.equal(r.mergedNodes, 0)
-    assert.equal(store.get('项目链-P-1').nodes.length, 2)
+    const r1 = applyCandidate(item('r-p1', '目标一'), { chainStore: store })
+    assert.equal(r1.writtenNodes, 1)
+    const r2 = applyCandidate(item('r-p2', '目标二'), { chainStore: store })
+    assert.equal(r2.writtenNodes, 0)
+    assert.equal(r2.mergedNodes, 1)
+    const nodes = store.get('项目链-P-1').nodes
+    assert.equal(nodes.length, 1)
+    assert.match(nodes[0].text, /目标一/)
+    assert.match(nodes[0].text, /目标二/)
+    assert.equal(nodes[0].mergeCount, 2)
   } finally {
     fs.rmSync(data, { recursive: true, force: true })
   }
@@ -266,22 +271,22 @@ test('图书管理员：日常同一天只留一条，合并来源并先备份',
   }
 })
 
-test('图书管理员：非日常/项目链不按天合并', { skip: !hasCore }, () => {
+test('图书管理员：非日常/非项目链不按天合并', { skip: !hasCore }, () => {
   const data = tmp()
   try {
     const { ChainStore } = require(path.join(CORE, 'chain.js'))
     const store = new ChainStore(data)
-    store.create('项目', '核星')
+    store.create('学习', '核星')
     const item = (id, title) => ({
       id,
       status: 'accepted',
-      payload: { chainNodes: [{ chain: '项目', title, state: '完成' }] },
+      payload: { chainNodes: [{ chain: '学习', title, state: '完成' }] },
     })
     applyCandidate(item('r-6', '上午写代码'), { chainStore: store })
     const r = applyCandidate(item('r-7', '下午调索引'), { chainStore: store })
     assert.equal(r.writtenNodes, 1)
     assert.equal(r.mergedNodes, 0)
-    assert.equal(store.get('项目').nodes.length, 2)
+    assert.equal(store.get('学习').nodes.length, 2)
   } finally {
     fs.rmSync(data, { recursive: true, force: true })
   }

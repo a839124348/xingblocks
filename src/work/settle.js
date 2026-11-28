@@ -30,7 +30,7 @@ function findGoal(state, id) {
   return null
 }
 
-/** 默认结算器：一目标一节点，确定性，不调 LLM。 */
+/** 默认结算器：一目标一链节点，写链时按天合并，确定性，不调 LLM。 */
 export function defaultSettler({ state, completedGoals = [], checkpointId = '' } = {}) {
   const nodes = []
   for (const id of completedGoals) {

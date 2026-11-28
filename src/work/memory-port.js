@@ -98,8 +98,8 @@ export function writeAcceptedChainNodes({ store, nodes = [], itemId = '', projec
       refs: raw,
       ...(projectDir ? { projectDir: path.resolve(projectDir) } : {}),
     }
-    const daily = name === '日常'
-    if (daily && typeof s.upsertDay === 'function') {
+    const byDay = name === '日常' || name.startsWith('项目链')
+    if (byDay && typeof s.upsertDay === 'function') {
       let r
       try {
         r = s.upsertDay(name, node)
