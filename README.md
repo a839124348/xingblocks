@@ -18,6 +18,17 @@ npm test                    # 184 条断言（含"只追加"不变量）
 
 **演示链路不需要 API key**（`llm.echo` 是假模型，不联网）。接真模型要配 key，把「假模型（测试用）」换成「大脑（真模型）」即可。
 
+## 维护
+
+遇到服务、工作会话、档案、更新或核星记忆问题，先让模型读 [docs/维护手册.md](docs/维护手册.md)：
+
+```sh
+node tools/health-check.js           # 只读自检
+node tools/health-check.js --write   # 写 data/health.json，不改项目数据
+```
+
+健康检查只看结构和计数，不改 `data/`、项目 `.session/` 或 `project.md`。修复前必须备份。
+
 五块积木拼成一个完整循环：
 
 ```
