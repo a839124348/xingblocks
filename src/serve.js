@@ -52,7 +52,7 @@ process.on('exit', () => { try { work.mcp.stopAll() } catch { /* ignore */ } })
 const PKG_VERSION = (() => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version || '0.0.0' } catch { return '0.0.0' } })()
 const updater = new UpdateService({
   root: ROOT,
-  repo: process.env.XINGBLOCKS_UPDATE_REPO || 'a839124348/xingblocks',
+  repo: process.env.XINGBLOCKS_UPDATE_REPO || 'a839124348/xingshu',
   branch: process.env.XINGBLOCKS_UPDATE_BRANCH || 'main',
   token: process.env.XINGBLOCKS_UPDATE_TOKEN || process.env.GITHUB_TOKEN || '',
   currentVersion: PKG_VERSION,

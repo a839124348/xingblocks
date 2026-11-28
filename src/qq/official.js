@@ -140,7 +140,7 @@ export class OfficialTransport {
         d: {
           token: 'QQBot ' + token,
           intents: INTENT_GROUP_AND_C2C,
-          properties: { $os: 'linux', $browser: 'xingblocks', $device: 'xingblocks' },
+          properties: { $os: 'linux', $browser: 'xingshu', $device: 'xingshu' },
         },
       })
       return

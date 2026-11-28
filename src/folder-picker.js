@@ -13,7 +13,7 @@ const execFileAsync = promisify(execFile)
 let picking = false
 
 function tempFile() {
-  return path.join(os.tmpdir(), `xingblocks-pick-${process.pid}-${Date.now()}.txt`)
+  return path.join(os.tmpdir(), `xingshu-pick-${process.pid}-${Date.now()}.txt`)
 }
 
 function clean(err) {

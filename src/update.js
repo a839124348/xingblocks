@@ -111,7 +111,7 @@ export class UpdateService {
   }
 
   _headers() {
-    const h = { 'user-agent': 'xingblocks-updater', accept: 'application/vnd.github+json' }
+    const h = { 'user-agent': 'xingshu-updater', accept: 'application/vnd.github+json' }
     if (this.token) h.authorization = 'Bearer ' + this.token
     return h
   }
@@ -151,7 +151,7 @@ export class UpdateService {
     this.stateData = { ...this.stateData, applying: true, error: '' }
     const dir = path.join(this.root, 'data', 'updates')
     fs.mkdirSync(dir, { recursive: true })
-    const zip = path.join(dir, 'xingblocks-' + Date.now().toString(36) + '.zip')
+    const zip = path.join(dir, 'xingshu-' + Date.now().toString(36) + '.zip')
     const extract = path.join(dir, 'extract-' + Date.now().toString(36))
     let backup = null
     let copyStarted = false
