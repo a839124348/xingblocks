@@ -3,10 +3,11 @@ import assert from 'node:assert'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { run } from './index.js'
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'canvas-ops-'))
-const blocksDir = 'D:/项目/星枢/blocks'
+const blocksDir = fileURLToPath(new URL('../../blocks', import.meta.url))
 const canvasPath = path.join(root, 'canvas.json')
 
 const empty = {
